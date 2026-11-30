@@ -35,6 +35,10 @@ export default function ReceiptView({ movement, items, payments, customer, subto
   const date = createdAt ? new Date(createdAt) : new Date()
   const totalPaid = (payments || []).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0)
   const change = Math.max(0, totalPaid - total)
+  const changeCredit = (payments || []).reduce(
+    (sum, p) => sum + (parseFloat(p.vueltoCredito ?? p.vuelto_credito) || 0),
+    0
+  )
   const invoiceId = movement?.id?.slice(0, 8) || '—'
   const totalDiscount = parseFloat(movement?.discount_amount) || 0
   const dayAmount = Number(dayDiscountAmount ?? movement?.day_discount_amount ?? 0) || 0
@@ -150,7 +154,7 @@ export default function ReceiptView({ movement, items, payments, customer, subto
         )}
       </div>
 
-      {(payments && payments.length > 0) || (movement?.credit_amount || 0) > 0 && (
+      {((payments && payments.length > 0) || (movement?.credit_amount || 0) > 0) && (
         <div className={styles.section}>
           <div className={styles.sectionTitle}>Pagos</div>
           {(movement?.credit_amount || 0) > 0 && (
@@ -183,7 +187,7 @@ export default function ReceiptView({ movement, items, payments, customer, subto
                 if (cash.changeBills) parts.push(formatBillsList(cash.changeBills))
                 if (parseFloat(cash.vueltoBs) > 0) parts.push(`Bs ${Math.round(parseFloat(cash.vueltoBs)).toLocaleString('es-VE')} efectivo`)
                 if (parseFloat(cash.vueltoPm) > 0) parts.push(`$${parseFloat(cash.vueltoPm).toFixed(2)} pago móvil${cash.vueltoPmReference ? ` (Ref: ${cash.vueltoPmReference})` : ''}`)
-                if (parseFloat(cash.vueltoCredito) > 0) parts.push(`$${parseFloat(cash.vueltoCredito).toFixed(2)} crédito en tienda`)
+                if (changeCredit > 0) parts.push(`$${changeCredit.toFixed(2)} crédito en tienda`)
                 return parts.length > 0 ? (
                   <div className={styles.paymentRef} style={{ width: '100%' }}>{parts.join(' · ')}</div>
                 ) : null
@@ -239,6 +243,10 @@ function getReceiptHTML({ movement, items, payments, customer, subtotal, discoun
   const invoiceId = movement?.id?.slice(0, 8) || '—'
   const totalPaid = (payments || []).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0)
   const change = Math.max(0, totalPaid - total)
+  const changeCredit = (payments || []).reduce(
+    (sum, p) => sum + (parseFloat(p.vueltoCredito ?? p.vuelto_credito) || 0),
+    0
+  )
   const customerName = customer?.name || movement?.customer_name || null
   const customerId = customer?.id_number || null
   const customerPhone = customer?.phone || movement?.customer_phone || null
@@ -302,7 +310,7 @@ function getReceiptHTML({ movement, items, payments, customer, subtotal, discoun
           if (cash.changeBills) parts.push(formatBillsList(cash.changeBills))
           if (parseFloat(cash.vueltoBs) > 0) parts.push(`Bs ${Math.round(parseFloat(cash.vueltoBs)).toLocaleString('es-VE')} efectivo`)
           if (parseFloat(cash.vueltoPm) > 0) parts.push(`$${parseFloat(cash.vueltoPm).toFixed(2)} pago móvil${cash.vueltoPmReference ? ` (Ref: ${cash.vueltoPmReference})` : ''}`)
-          if (parseFloat(cash.vueltoCredito) > 0) parts.push(`$${parseFloat(cash.vueltoCredito).toFixed(2)} crédito en tienda`)
+          if (changeCredit > 0) parts.push(`$${changeCredit.toFixed(2)} crédito en tienda`)
           return parts.length > 0 ? `
             <div style="margin-top:4px; font-size:11px; color:#374151;">${parts.join(' · ')}</div>
           ` : ''

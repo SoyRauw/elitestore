@@ -474,30 +474,52 @@
   margin-bottom: 0.55rem;
 }
 
-.changeCreditAllBtn {
+.changeCreditCheck {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  width: 100%;
-  border: 1px solid rgba(22, 101, 52, 0.35);
-  border-radius: 0.45rem;
-  background: #ffffff;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid rgba(22, 101, 52, 0.28);
+  border-radius: 0.5rem;
+  background: #f4fbf6;
   color: #166534;
-  padding: 0.45rem 0.6rem;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease;
 }
 
-.changeCreditAllBtn:hover:not(:disabled) {
-  background: #dcfce7;
+.changeCreditCheck input {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  flex: 0 0 auto;
+  accent-color: #166534;
+  cursor: pointer;
 }
 
-.changeCreditAllBtn:disabled {
-  opacity: 0.55;
+.changeCreditCheck span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  line-height: 1.35;
+}
+
+.changeCreditCheckDisabled {
+  opacity: 0.6;
   cursor: not-allowed;
+  background: #f8f9fa;
+  color: var(--color-dark-soft);
+}
+
+.changeCreditCheckDisabled input {
+  cursor: not-allowed;
+}
+
+.changeCreditHint {
+  margin: 0.3rem 0 0;
+  color: var(--color-dark-soft);
+  font-size: 0.7rem;
 }
 
 .changeCreditActive {

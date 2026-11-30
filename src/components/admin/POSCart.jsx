@@ -58,6 +58,42 @@ export default function POSCart({
     (p) => (p.method === 'punto' || p.method === 'pago_movil') && (parseFloat(p.amount) || 0) > totalToPayNum + 0.01
   )
   const customerDraft = customer || { id: '', id_number: '', name: '', phone: '' }
+  const creditTotal = (payments || []).reduce((sum, p) => sum + (parseFloat(p.vueltoCredito) || 0), 0)
+  const creditChecked = differenceNum > 0 && Math.abs(creditTotal - differenceNum) < 0.005
+  const canLeaveCredit = Boolean(
+    customerDraft.id ||
+    (customerDraft.id_number?.trim() && customerDraft.name?.trim())
+  )
+  const changeTargetIndex = (() => {
+    const cashIndex = (payments || []).findIndex(
+      (p) => p.method === 'efectivo' && (parseFloat(p.amount) || 0) > 0
+    )
+    if (cashIndex >= 0) return cashIndex
+    for (let index = (payments || []).length - 1; index >= 0; index -= 1) {
+      if ((parseFloat(payments[index].amount) || 0) > 0) return index
+    }
+    return -1
+  })()
+
+  const handleChangeCredit = (checked) => {
+    if (changeTargetIndex < 0) return
+    const updated = (payments || []).map((payment, index) => {
+      const isTarget = index === changeTargetIndex
+      if (!isTarget) return { ...payment, vueltoCredito: null }
+      if (checked) {
+        return {
+          ...payment,
+          changeBills: {},
+          vueltoBs: null,
+          vueltoPm: null,
+          vueltoPmReference: null,
+          vueltoCredito: String(differenceNum),
+        }
+      }
+      return { ...payment, vueltoCredito: null, changeBills: null }
+    })
+    onPaymentsChange(updated)
+  }
 
   const handleIdNumberChange = (value) => {
     onCustomerChange({ ...customerDraft, id_number: value })
@@ -295,9 +331,32 @@ export default function POSCart({
             </div>
             {differenceNum > 0 && (
               <div className={styles.summaryHighlight} style={{ background: '#dcfce7', color: '#166534' }}>
-                <span>Vuelto</span>
+                <span>{creditChecked ? 'Vuelto en crédito' : 'Vuelto'}</span>
                 <strong>${differenceNum.toFixed(2)}{rate > 0 && ` · ≈ ${formatBs(usdToBs(differenceNum, rate))}`}</strong>
               </div>
+            )}
+
+            {differenceNum > 0 && (
+              <>
+                <label
+                  className={`${styles.changeCreditCheck} ${(!canLeaveCredit || changeTargetIndex < 0) ? styles.changeCreditCheckDisabled : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={creditChecked}
+                    onChange={(e) => handleChangeCredit(e.target.checked)}
+                    disabled={!canLeaveCredit || changeTargetIndex < 0}
+                  />
+                  <span>
+                    <Wallet size={14} /> Dejar el vuelto de ${differenceNum.toFixed(2)} en crédito
+                  </span>
+                </label>
+                {!canLeaveCredit && (
+                  <p className={styles.changeCreditHint}>
+                    Registra cédula y nombre del cliente para dejar el vuelto en crédito.
+                  </p>
+                )}
+              </>
             )}
 
             <VueltoMixto

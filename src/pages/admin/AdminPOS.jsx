@@ -552,18 +552,21 @@ export default function AdminPOS() {
 
     // Option A: if there is a change to give, bills + Bs vuelto + PM vuelto + crédito must cover it exactly
     const differenceDue = Math.round((totalPaid - totalToPay) * 100) / 100
+    const creditTotal = payments.reduce((sum, p) => sum + (parseFloat(p.vueltoCredito) || 0), 0)
+    if (creditTotal > 0 && (differenceDue <= 0 || Math.abs(creditTotal - differenceDue) > 0.004)) {
+      setError('El crédito del vuelto no coincide con el vuelto de la venta')
+      return
+    }
     if (differenceDue > 0) {
       const hasCash = payments.some((p) => p.method === 'efectivo')
       if (hasCash) {
-        const mixCovered = payments
-          .filter((p) => p.method === 'efectivo')
-          .reduce((sum, p) => {
-            const bills = sumBills(p.changeBills || {})
-            const bsCovered = (parseFloat(p.vueltoBs) || 0) / (session.exchange_rate || 1)
-            const pm = parseFloat(p.vueltoPm) || 0
-            const credito = parseFloat(p.vueltoCredito) || 0
-            return sum + bills + bsCovered + pm + credito
-          }, 0)
+        const mixCovered = payments.reduce((sum, p) => {
+          const bills = sumBills(p.changeBills || {})
+          const bsCovered = (parseFloat(p.vueltoBs) || 0) / (session.exchange_rate || 1)
+          const pm = parseFloat(p.vueltoPm) || 0
+          const credito = parseFloat(p.vueltoCredito) || 0
+          return sum + bills + bsCovered + pm + credito
+        }, 0)
         if (Math.abs(differenceDue - mixCovered) > 0.004) {
           setError(`El vuelto no cuadra: falta $${(differenceDue - mixCovered).toFixed(2)} — completa el resto con billetes, Bs efectivo, pago móvil o crédito`)
           return
@@ -591,7 +594,7 @@ export default function AdminPOS() {
             .from('customers')
             .select('id')
             .ilike('id_number', idNumber)
-            .single()
+            .maybeSingle()
           if (existing?.id) customerId = existing.id
         }
 
@@ -755,6 +758,10 @@ export default function AdminPOS() {
           reference: p.reference?.trim() || (p.bs ? `Bs ${Math.round(p.bs).toLocaleString('es-VE')} @ ${(session.exchange_rate || 0).toLocaleString('es-VE')}` : null),
           bs_amount: p.bs ? Math.round(p.bs * 100) / 100 : null,
           bs_rate: p.bs ? (session.exchange_rate || null) : null,
+          vuelto_bs: p.vueltoBs ? Math.round(parseFloat(p.vueltoBs) * 100) / 100 : null,
+          vuelto_pm_amount: p.vueltoPm ? parseFloat(p.vueltoPm) : null,
+          vuelto_pm_reference: p.vueltoPmReference?.trim() || null,
+          vuelto_credito: p.vueltoCredito ? Math.round(parseFloat(p.vueltoCredito) * 100) / 100 : null,
         }))
 
       if (movementPayments.length > 0) {
@@ -764,27 +771,8 @@ export default function AdminPOS() {
         if (paymentsError) throw paymentsError
       }
 
-      // Save the mixed change (Bs efectivo / pago móvil / crédito) on the cash payment row
-      const cashPayments = payments.filter((p) => p.method === 'efectivo' && (
-        (parseFloat(p.vueltoBs) || 0) > 0 ||
-        (parseFloat(p.vueltoPm) || 0) > 0 ||
-        (parseFloat(p.vueltoCredito) || 0) > 0
-      ))
-      for (const p of cashPayments) {
-        await supabase
-          .from('movement_payments')
-          .update({
-            vuelto_bs: p.vueltoBs ? Math.round(parseFloat(p.vueltoBs) * 100) / 100 : null,
-            vuelto_pm_amount: p.vueltoPm ? parseFloat(p.vueltoPm) : null,
-            vuelto_pm_reference: p.vueltoPmReference?.trim() || null,
-            vuelto_credito: p.vueltoCredito ? Math.round(parseFloat(p.vueltoCredito) * 100) / 100 : null,
-          })
-          .eq('movement_id', movement.id)
-          .eq('method', 'efectivo')
-      }
-
       // Vuelto left as store credit: add to the customer's balance + history
-      const vueltoCreditoTotal = cashPayments.reduce((sum, p) => sum + (parseFloat(p.vueltoCredito) || 0), 0)
+      const vueltoCreditoTotal = payments.reduce((sum, p) => sum + (parseFloat(p.vueltoCredito) || 0), 0)
       if (vueltoCreditoTotal > 0 && customerId) {
         const { data: currentCustomer, error: custErr } = await supabase
           .from('customers')
@@ -952,7 +940,7 @@ export default function AdminPOS() {
         dayDiscountAmount,
         dayDiscount: dayDiscountInfo,
         total,
-        payments,
+        payments: payments.map((payment) => ({ ...payment })),
         customer,
         appliedCoupon,
         createdAt: new Date().toISOString(),

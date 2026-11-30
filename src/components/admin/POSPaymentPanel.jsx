@@ -380,7 +380,7 @@ export default function POSPaymentPanel({
           const committedOther = payments
             .filter((p) => p.method !== 'efectivo')
             .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0)
-          const cashDue = totalAmount - committedOther
+          const cashDue = Math.max(0, totalAmount - committedOther)
           const changeNeeded = Math.round((receivedSum - cashDue) * 100) / 100
 
           // What the seller already committed to give as change (bills + Bs + PM + crédito)

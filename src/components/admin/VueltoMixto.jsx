@@ -95,25 +95,6 @@ export default function VueltoMixto({
     onPaymentsChange(updated)
   }
 
-  const applyFullCredit = () => {
-    if (cashPaymentIdx < 0 || !customer?.id) return
-    const updated = payments.map((p, i) => (
-      i === cashPaymentIdx
-        ? {
-            ...p,
-            changeBills: {},
-            vueltoBs: null,
-            vueltoPm: null,
-            vueltoPmReference: null,
-            vueltoCredito: String(differenceNum),
-          }
-        : p
-    ))
-    onPaymentsChange(updated)
-    setPmOpen(false)
-    setPmReference('')
-  }
-
   const removeCredit = () => {
     if (cashPaymentIdx < 0) return
     const updated = payments.map((p, i) => (
@@ -145,20 +126,6 @@ export default function VueltoMixto({
             </span>
             <button type="button" onClick={removeCredit}>Quitar</button>
           </div>
-        )}
-        {vueltoCredito < differenceNum - 0.005 && (
-          <button
-            type="button"
-            className={styles.changeCreditAllBtn}
-            onClick={applyFullCredit}
-            disabled={!customer?.id}
-            title={!customer?.id ? 'Registra cédula y nombre del cliente' : 'Sumar todo el vuelto al saldo del cliente'}
-          >
-            <Wallet size={14} /> Dejar todo el vuelto en crédito (${differenceNum.toFixed(2)})
-          </button>
-        )}
-        {!customer?.id && (
-          <p className={styles.changeRef}>El crédito requiere cliente registrado (cédula + nombre)</p>
         )}
       </div>
 
