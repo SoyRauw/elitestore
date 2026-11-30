@@ -467,6 +467,68 @@
   color: #166534;
 }
 
+.changeCreditChoice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.55rem;
+}
+
+.changeCreditAllBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  border: 1px solid rgba(22, 101, 52, 0.35);
+  border-radius: 0.45rem;
+  background: #ffffff;
+  color: #166534;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.changeCreditAllBtn:hover:not(:disabled) {
+  background: #dcfce7;
+}
+
+.changeCreditAllBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.changeCreditActive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.45rem;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.changeCreditActive span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.changeCreditActive button {
+  border: none;
+  background: none;
+  color: #991b1b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .changeChips {
   display: flex;
   flex-wrap: wrap;

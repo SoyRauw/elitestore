@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { Wallet } from 'lucide-react'
 import { BILL_DENOMINATIONS, emptyBillCounts, sumBills, proposeChange, formatBillsList } from '../../lib/bills'
 import { formatBs } from '../../lib/rate'
 import styles from './POSCart.module.css'
@@ -94,11 +95,73 @@ export default function VueltoMixto({
     onPaymentsChange(updated)
   }
 
+  const applyFullCredit = () => {
+    if (cashPaymentIdx < 0 || !customer?.id) return
+    const updated = payments.map((p, i) => (
+      i === cashPaymentIdx
+        ? {
+            ...p,
+            changeBills: {},
+            vueltoBs: null,
+            vueltoPm: null,
+            vueltoPmReference: null,
+            vueltoCredito: String(differenceNum),
+          }
+        : p
+    ))
+    onPaymentsChange(updated)
+    setPmOpen(false)
+    setPmReference('')
+  }
+
+  const removeCredit = () => {
+    if (cashPaymentIdx < 0) return
+    const updated = payments.map((p, i) => (
+      i === cashPaymentIdx
+        ? {
+            ...p,
+            changeBills: null,
+            vueltoBs: null,
+            vueltoPm: null,
+            vueltoPmReference: null,
+            vueltoCredito: null,
+          }
+        : p
+    ))
+    onPaymentsChange(updated)
+  }
+
   if (!(differenceNum > 0 && changeSel)) return null
 
   return (
     <div className={styles.changePickBlock}>
       <p className={styles.changePickTitle}>Billetes del vuelto</p>
+
+      <div className={styles.changeCreditChoice}>
+        {vueltoCredito > 0 && (
+          <div className={styles.changeCreditActive}>
+            <span>
+              <Wallet size={14} /> Vuelto en crédito: <strong>${vueltoCredito.toFixed(2)}</strong>
+            </span>
+            <button type="button" onClick={removeCredit}>Quitar</button>
+          </div>
+        )}
+        {vueltoCredito < differenceNum - 0.005 && (
+          <button
+            type="button"
+            className={styles.changeCreditAllBtn}
+            onClick={applyFullCredit}
+            disabled={!customer?.id}
+            title={!customer?.id ? 'Registra cédula y nombre del cliente' : 'Sumar todo el vuelto al saldo del cliente'}
+          >
+            <Wallet size={14} /> Dejar todo el vuelto en crédito (${differenceNum.toFixed(2)})
+          </button>
+        )}
+        {!customer?.id && (
+          <p className={styles.changeRef}>El crédito requiere cliente registrado (cédula + nombre)</p>
+        )}
+      </div>
+
       <div className={styles.changeChips}>
         {changeSel.list.map(({ denom }) => (
           <div key={denom} className={styles.changeChipRow}>
@@ -163,12 +226,9 @@ export default function VueltoMixto({
               disabled={!customer?.id}
               title={!customer?.id ? 'Registra cédula y nombre del cliente' : 'Sumar al saldo del cliente'}
             >
-              Dejar en crédito
+              Dejar el resto en crédito
             </button>
           </div>
-          {!customer?.id && (
-            <p className={styles.changeRef}>El crédito requiere cliente registrado (cédula + nombre)</p>
-          )}
           {vueltoBs > 0 && (
             <div className={styles.changeRestRow}>
               <span>Vuelto en Bs:</span>
@@ -179,13 +239,6 @@ export default function VueltoMixto({
                 onChange={(e) => updateVueltoBs(e.target.value)}
               />
               <span>≈ ${coveredBs.toFixed(2)}</span>
-            </div>
-          )}
-          {vueltoCredito > 0 && (
-            <div className={styles.changeRestRow}>
-              <span>Crédito en tienda:</span>
-              <strong>${vueltoCredito.toFixed(2)}</strong>
-              <button type="button" className={styles.changeRestRemove} onClick={() => updateVueltoCredito(null)}>×</button>
             </div>
           )}
           {vueltoPm > 0 && (
