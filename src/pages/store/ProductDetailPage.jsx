@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronLeft, ChevronRight, ShoppingBag, Home, ChevronRight as ChevronRightIcon, ArrowLeft, Maximize2 } from 'lucide-react'
 import { useProduct } from '../../hooks/useProducts'
@@ -19,10 +19,23 @@ import styles from './ProductDetailPage.module.css'
 export default function ProductDetailPage() {
   const { id } = useParams()
   const storefront = useStorefront()
+  const location = useLocation()
+  const navigate = useNavigate()
   const pageClass = `${styles.page} ${storefront.id === 'usa' ? styles.usa : ''}`
   const { product, loading, error } = useProduct(id, storefront.id)
   const { discountFor } = useDayDiscounts()
   const addItem = useCartStore((s) => s.addItem)
+
+  const fromCatalog = Boolean(location.state?.fromCatalog)
+  const catalogBackTo = location.state?.catalogUrl || storefront.catalogPath
+
+  const handleCatalogBack = (event) => {
+    if (!fromCatalog) return
+    if ((window.history.state?.idx ?? 0) > 0) {
+      event.preventDefault()
+      navigate(-1)
+    }
+  }
 
   const discountPercentage = product
     ? discountFor(
@@ -204,7 +217,7 @@ export default function ProductDetailPage() {
           <div className={styles.notFound}>
             <h2>Producto no encontrado</h2>
             <p>El producto que buscas no existe o ya no está disponible.</p>
-            <Link to={storefront.catalogPath} className={styles.backLink}>
+            <Link to={catalogBackTo} onClick={handleCatalogBack} className={styles.backLink}>
               <ArrowLeft size={18} /> Ver catálogo
             </Link>
           </div>
@@ -222,7 +235,7 @@ export default function ProductDetailPage() {
             <Home size={14} /> Inicio
           </Link>
           <ChevronRightIcon size={14} />
-          <Link to={storefront.catalogPath} className={styles.breadcrumbLink}>{storefront.catalogTitle}</Link>
+          <Link to={catalogBackTo} onClick={handleCatalogBack} className={styles.breadcrumbLink}>{storefront.catalogTitle}</Link>
           <ChevronRightIcon size={14} />
           <span className={styles.breadcrumbCurrent}>{product.name}</span>
         </nav>

@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, memo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect, useMemo, useRef, memo } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ShoppingBag } from 'lucide-react'
 import {
   getVariantModels,
@@ -12,8 +12,11 @@ import styles from './ProductCard.module.css'
 
 const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100
 
-function ProductCard({ product, index = 0 }) {
+const EAGER_IMAGE_COUNT = 12
+
+function ProductCard({ product, index = 0, fromCatalog = false }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const storefront = useStorefront()
   const { discountFor } = useDayDiscounts()
   const models = useMemo(() => getVariantModels(product), [product])
@@ -28,12 +31,19 @@ function ProductCard({ product, index = 0 }) {
     : `/product/${product.id}`
 
   const [selectedModel, setSelectedModel] = useState(models[0] || null)
+  const [imageLoaded, setImageLoaded] = useState(false)
+  const imageRef = useRef(null)
 
   useEffect(() => {
     if (models.length > 0 && (!selectedModel || !models.find((model) => model.key === selectedModel.key))) {
       setSelectedModel(models[0])
     }
   }, [models, selectedModel])
+
+  useEffect(() => {
+    const image = imageRef.current
+    setImageLoaded(Boolean(image?.complete && image.naturalWidth > 0))
+  }, [selectedModel?.image])
 
   const isOutOfStock = models.length === 0
 
@@ -52,6 +62,10 @@ function ProductCard({ product, index = 0 }) {
   const visibleModels = models.slice(0, 4)
   const remainingModels = models.length - visibleModels.length
 
+  const catalogState = fromCatalog
+    ? { fromCatalog: true, catalogUrl: `${location.pathname}${location.search}` }
+    : undefined
+
   const handleModelClick = (event, model) => {
     event.stopPropagation()
     setSelectedModel(model)
@@ -59,30 +73,37 @@ function ProductCard({ product, index = 0 }) {
 
   const handleMoreClick = (event) => {
     event.stopPropagation()
-    navigate(productPath)
+    navigate(productPath, { state: catalogState })
   }
 
   const handleCardClick = () => {
-    navigate(productPath)
+    navigate(productPath, { state: catalogState })
   }
 
   const isUsa = storefront.id === 'usa'
+  const eagerImage = index < EAGER_IMAGE_COUNT
 
   return (
     <article
       className={`${styles.card} ${isUsa ? styles.usa : ''}`}
-      style={{ '--delay': `${index * 0.04}s` }}
       onClick={handleCardClick}
     >
       <div className={styles.imageWrap}>
         {selectedModel?.image ? (
-          <img
-            src={selectedModel.image}
-            alt={product.name}
-            className={styles.image}
-            loading="lazy"
-            decoding="async"
-          />
+          <>
+            {!imageLoaded && <span className={styles.imageSkeleton} aria-hidden="true" />}
+            <img
+              ref={imageRef}
+              src={selectedModel.image}
+              alt={product.name}
+              className={styles.image}
+              loading={eagerImage ? 'eager' : 'lazy'}
+              fetchPriority={eagerImage ? 'high' : 'auto'}
+              decoding="async"
+              onLoad={() => setImageLoaded(true)}
+              onError={() => setImageLoaded(true)}
+            />
+          </>
         ) : isUsa ? (
           <CategoryArtwork category={product.categories?.name} />
         ) : (
@@ -105,7 +126,7 @@ function ProductCard({ product, index = 0 }) {
       <div className={styles.body}>
         <span className={styles.category}>{product.categories?.name}</span>
         <h3 className={styles.name}>
-          <Link to={productPath} onClick={(event) => event.stopPropagation()}>
+          <Link to={productPath} state={catalogState} onClick={(event) => event.stopPropagation()}>
             {product.name}
           </Link>
         </h3>

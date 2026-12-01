@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useLocation, useNavigationType } from 'react-router-dom'
 import { ShoppingBag, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useProducts, useCategories } from '../../hooks/useProducts'
 import { formatVariantLabel, getVariantModels } from '../../lib/sku'
@@ -15,7 +15,9 @@ const PRODUCTS_PER_PAGE = 24
 
 export default function Catalog() {
   const storefront = useStorefront()
-  const [searchParams] = useSearchParams()
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   usePageMeta({
     title: storefront.catalogSeoTitle,
@@ -23,27 +25,75 @@ export default function Catalog() {
     path: storefront.catalogPath,
   })
 
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '')
-  const [selectedSize, setSelectedSize] = useState('')
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '')
-  const [sortBy, setSortBy] = useState('newest')
-  const [minPrice, setMinPrice] = useState('')
-  const [maxPrice, setMaxPrice] = useState('')
-  const [visibleCount, setVisibleCount] = useState(PRODUCTS_PER_PAGE)
+  // Al volver del detalle se restauran los filtros desde la URL y el scroll
+  // desde sessionStorage. La clave incluye la URL para no mezclar listas.
+  const catalogKey = `catalog:${location.pathname}${location.search}`
+  const [initialSavedState] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(catalogKey) || 'null') || {}
+    } catch {
+      return {}
+    }
+  })
+
+  const shouldRestoreOnMount = navigationType === 'POP'
+
+  const [selectedCategory, setSelectedCategory] = useState(() => searchParams.get('category') || '')
+  const [selectedSize, setSelectedSize] = useState(() => searchParams.get('size') || '')
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '')
+  const [debouncedSearch, setDebouncedSearch] = useState(() => searchParams.get('q') || '')
+  const [sortBy, setSortBy] = useState(() => searchParams.get('sort') || 'newest')
+  const [minPrice, setMinPrice] = useState(() => searchParams.get('min') || '')
+  const [maxPrice, setMaxPrice] = useState(() => searchParams.get('max') || '')
+  const [visibleCount, setVisibleCount] = useState(() => {
+    const saved = shouldRestoreOnMount ? initialSavedState : null
+    return Number(saved?.visibleCount) > 0 ? Number(saved.visibleCount) : PRODUCTS_PER_PAGE
+  })
   const [filtersOpen, setFiltersOpen] = useState(false)
+
+  const savedStateRef = useRef(initialSavedState)
+  const lastSyncedSearchRef = useRef(searchParams.toString())
+  const didMountRef = useRef(false)
+  const scrollRestoredRef = useRef(false)
+  const initialScrollTargetRef = useRef(
+    shouldRestoreOnMount ? Number(initialSavedState?.scrollY) || 0 : 0
+  )
+  const canPersistScrollRef = useRef(false)
 
   const { categories } = useCategories(storefront.id)
   const { products, loading } = useProducts({ storeId: storefront.id })
 
+  // Mantiene los filtros en la URL para que "atrás" reconstruya la misma lista.
   useEffect(() => {
-    const nextCategory = searchParams.get('category') || ''
-    const nextQuery = searchParams.get('q') || ''
-    setSelectedCategory(nextCategory)
-    setSearchQuery(nextQuery)
-  }, [searchParams])
-  const sentinelRef = useRef(null)
+    const params = new URLSearchParams()
+    if (selectedCategory) params.set('category', selectedCategory)
+    if (selectedSize) params.set('size', selectedSize)
+    if (debouncedSearch.trim()) params.set('q', debouncedSearch.trim())
+    if (sortBy !== 'newest') params.set('sort', sortBy)
+    if (minPrice) params.set('min', minPrice)
+    if (maxPrice) params.set('max', maxPrice)
+    const next = params.toString()
+    if (next === lastSyncedSearchRef.current) return
+    lastSyncedSearchRef.current = next
+    setSearchParams(params, { replace: true })
+  }, [selectedCategory, selectedSize, debouncedSearch, sortBy, minPrice, maxPrice, setSearchParams])
 
-  const [debouncedSearch, setDebouncedSearch] = useState('')
+  // Si la URL cambia por un link externo o por atrás/adelante, rehidrata filtros.
+  useEffect(() => {
+    const incoming = searchParams.toString()
+    if (incoming === lastSyncedSearchRef.current) return
+    lastSyncedSearchRef.current = incoming
+    setSelectedCategory(searchParams.get('category') || '')
+    setSelectedSize(searchParams.get('size') || '')
+    const query = searchParams.get('q') || ''
+    setSearchQuery(query)
+    setDebouncedSearch(query)
+    setSortBy(searchParams.get('sort') || 'newest')
+    setMinPrice(searchParams.get('min') || '')
+    setMaxPrice(searchParams.get('max') || '')
+  }, [searchParams])
+
+  const sentinelRef = useRef(null)
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchQuery), 250)
@@ -94,6 +144,7 @@ export default function Catalog() {
   const selectedSizeLabel = selectedCategoryData?.size_label || 'Talla'
 
   useEffect(() => {
+    if (loading) return
     if (!selectedCategory) {
       if (selectedSize) setSelectedSize('')
       return
@@ -105,7 +156,7 @@ export default function Catalog() {
     if (selectedSize && !selectedCategorySizes.includes(selectedSize)) {
       setSelectedSize('')
     }
-  }, [selectedCategory, selectedSize, selectedCategoryData, selectedCategorySizes])
+  }, [loading, selectedCategory, selectedSize, selectedCategoryData, selectedCategorySizes])
 
   const filtered = useMemo(() => {
     let list = [...availableProducts]
@@ -181,22 +232,77 @@ export default function Catalog() {
   ])
 
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true
+      return
+    }
     setVisibleCount(PRODUCTS_PER_PAGE)
   }, [selectedCategory, selectedSize, debouncedSearch, minPrice, maxPrice, sortBy])
 
+  // Guarda cuántos productos están visibles y la posición del scroll para
+  // restaurarlos cuando el usuario vuelve del detalle.
   useEffect(() => {
-    if (!sentinelRef.current || visibleCount >= filtered.length) return
+    const saved = { ...(savedStateRef.current || {}), visibleCount }
+    savedStateRef.current = saved
+    try {
+      sessionStorage.setItem(catalogKey, JSON.stringify(saved))
+    } catch {
+      /* sessionStorage no disponible */
+    }
+  }, [visibleCount, catalogKey])
+
+  useEffect(() => {
+    let frame = 0
+    const handleScroll = () => {
+      if (!canPersistScrollRef.current || frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        const saved = { ...(savedStateRef.current || {}), scrollY: window.scrollY }
+        savedStateRef.current = saved
+        try {
+          sessionStorage.setItem(catalogKey, JSON.stringify(saved))
+        } catch {
+          /* sessionStorage no disponible */
+        }
+      })
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [catalogKey])
+
+  useEffect(() => {
+    if (loading || scrollRestoredRef.current) return
+    scrollRestoredRef.current = true
+    const target = initialScrollTargetRef.current
+    let innerFrame = 0
+    const outerFrame = requestAnimationFrame(() => {
+      if (target > 0) window.scrollTo({ top: target, behavior: 'instant' })
+      innerFrame = requestAnimationFrame(() => {
+        canPersistScrollRef.current = true
+      })
+    })
+    return () => {
+      cancelAnimationFrame(outerFrame)
+      cancelAnimationFrame(innerFrame)
+    }
+  }, [loading])
+
+  useEffect(() => {
+    if (!sentinelRef.current || loading || visibleCount >= filtered.length) return
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
           setVisibleCount((prev) => Math.min(prev + PRODUCTS_PER_PAGE, filtered.length))
         }
       },
-      { rootMargin: '200px' }
+      { rootMargin: '900px' }
     )
     observer.observe(sentinelRef.current)
     return () => observer.disconnect()
-  }, [filtered.length, visibleCount])
+  }, [filtered.length, visibleCount, loading])
 
   const categoryName = visibleCategories.find((category) => category.id === selectedCategory)?.name
   const activeFilterCount = [selectedCategory, selectedSize, minPrice, maxPrice].filter(Boolean).length
@@ -226,12 +332,7 @@ export default function Catalog() {
   const hasMore = visibleCount < filtered.length
 
   return (
-    <motion.main
-      className={`${styles.page} ${storefront.id === 'usa' ? styles.usa : ''}`}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-    >
+    <main className={`${styles.page} ${storefront.id === 'usa' ? styles.usa : ''}`}>
       <div className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>{storefront.catalogTitle}</h1>
         <p className={styles.pageSubtitle}>{storefront.catalogSubtitle}</p>
@@ -300,7 +401,7 @@ export default function Catalog() {
 
       {loading ? (
         <div className={styles.grid}>
-          {[1, 2, 3, 4].map((i) => (
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
             <div key={i} className={`skeleton ${styles.skeletonCard}`} />
           ))}
         </div>
@@ -314,7 +415,10 @@ export default function Catalog() {
         <>
           <div className={styles.grid}>
             {visibleProducts.map((product, index) => (
-              <ProductCard key={product.id} product={product} index={index} />
+              <ProductCard key={product.id} product={product} index={index} fromCatalog />
+            ))}
+            {hasMore && [1, 2, 3, 4].map((i) => (
+              <div key={`skeleton-${i}`} className={`skeleton ${styles.skeletonCard}`} aria-hidden="true" />
             ))}
           </div>
           {hasMore && (
@@ -340,6 +444,6 @@ export default function Catalog() {
         }}
         onApply={applyFilters}
       />
-    </motion.main>
+    </main>
   )
 }
