@@ -16,7 +16,27 @@ alter table public.profiles
   add constraint profiles_store_scope_check
   check (store_scope in ('all', 'elite', 'usa'));
 
--- 2) Helpers de permisos
+-- 2) Caja por tienda (antes de las funciones que la usan)
+alter table public.cash_sessions add column if not exists store_id text;
+update public.cash_sessions set store_id = 'elite' where store_id is null;
+alter table public.cash_sessions alter column store_id set default 'elite';
+alter table public.cash_sessions alter column store_id set not null;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'cash_sessions_store_id_fkey'
+  ) then
+    alter table public.cash_sessions
+      add constraint cash_sessions_store_id_fkey
+      foreign key (store_id) references public.stores(id);
+  end if;
+end $$;
+
+create index if not exists idx_cash_sessions_store
+  on public.cash_sessions(store_id);
+
+-- 3) Helpers de permisos
 create or replace function public.current_store_scope()
 returns text
 language sql
@@ -137,26 +157,6 @@ as $$
       and public.can_write_store(s.store_id)
   );
 $$;
-
--- 3) Caja por tienda
-alter table public.cash_sessions add column if not exists store_id text;
-update public.cash_sessions set store_id = 'elite' where store_id is null;
-alter table public.cash_sessions alter column store_id set default 'elite';
-alter table public.cash_sessions alter column store_id set not null;
-
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint where conname = 'cash_sessions_store_id_fkey'
-  ) then
-    alter table public.cash_sessions
-      add constraint cash_sessions_store_id_fkey
-      foreign key (store_id) references public.stores(id);
-  end if;
-end $$;
-
-create index if not exists idx_cash_sessions_store
-  on public.cash_sessions(store_id);
 
 -- 4) Eliminar políticas anteriores de las tablas que vamos a controlar
 do $$
@@ -514,12 +514,10 @@ create policy customer_coupons_delete on public.customer_coupons
 do $$
 begin
   if to_regprocedure('public.admin_register_gift_legacy(jsonb,text,text,text,text,date)') is null then
-    alter function public.admin_register_gift(jsonb, text, text, text, text, date)
-      rename to admin_register_gift_legacy;
+    execute 'alter function public.admin_register_gift(jsonb, text, text, text, text, date) rename to admin_register_gift_legacy';
   end if;
   if to_regprocedure('public.admin_void_gift_legacy(uuid)') is null then
-    alter function public.admin_void_gift(uuid)
-      rename to admin_void_gift_legacy;
+    execute 'alter function public.admin_void_gift(uuid) rename to admin_void_gift_legacy';
   end if;
 end $$;
 
