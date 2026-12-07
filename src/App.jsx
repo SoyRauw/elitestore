@@ -51,13 +51,18 @@ const ADMIN_ONLY_ROUTES = [
 ]
 
 function ProtectedRoute({ children }) {
-  const { user, loading, role } = useAuth()
+  const { user, loading, role, isSuperAdmin } = useAuth()
   const location = useLocation()
 
   if (loading) return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Cargando...</div>
 
   if (!user) {
     return <Navigate to="/admin" replace />
+  }
+
+  // Solo el superadmin puede administrar usuarios.
+  if (location.pathname.startsWith('/admin/users') && !isSuperAdmin) {
+    return <Navigate to={role === 'admin' ? '/admin/dashboard' : '/admin/pos'} replace />
   }
 
   // Non-admin users cannot access admin-only routes.

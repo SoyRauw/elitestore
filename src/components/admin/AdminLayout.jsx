@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ShoppingBag, BarChart2, FolderTree, Package, Tag, LogOut, Menu, X, Store, Banknote, Users, Gift, FileText, Shield, RotateCcw, Bookmark, CreditCard, Wallet, HeartHandshake } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
-import { useStore, STORES } from '../../context/StoreContext'
+import { useStore } from '../../context/StoreContext'
 import { usePageMeta } from '../../lib/seo'
 import styles from './AdminLayout.module.css'
 
 export default function AdminLayout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { signOut, isAdmin } = useAuth()
-  const { store, setStore } = useStore()
+  const { signOut, isAdmin, isSuperAdmin } = useAuth()
+  const { store, setStore, storeLabel, availableStores, canSwitchStore } = useStore()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -44,15 +44,19 @@ export default function AdminLayout({ children }) {
         </div>
         <div className={styles.storeSwitcher}>
           <label htmlFor="admin-store">Tienda</label>
-          <select
-            id="admin-store"
-            value={store}
-            onChange={(event) => setStore(event.target.value)}
-          >
-            {STORES.map((item) => (
-              <option key={item.id} value={item.id}>{item.label}</option>
-            ))}
-          </select>
+          {canSwitchStore ? (
+            <select
+              id="admin-store"
+              value={store}
+              onChange={(event) => setStore(event.target.value)}
+            >
+              {availableStores.map((item) => (
+                <option key={item.id} value={item.id}>{item.label}</option>
+              ))}
+            </select>
+          ) : (
+            <div className={styles.storeFixed}>{storeLabel}</div>
+          )}
         </div>
         <nav className={styles.sidebarNav}>
           {isAdmin && (
@@ -82,7 +86,7 @@ export default function AdminLayout({ children }) {
           )}
           <Link onClick={() => setMenuOpen(false)} to="/admin/customers" className={`${styles.navItem} ${location.pathname==='/admin/customers'?styles.navActive:''}`}><Users size={18} /> Clientes</Link>
           <Link onClick={() => setMenuOpen(false)} to="/admin/coupons" className={`${styles.navItem} ${location.pathname==='/admin/coupons'?styles.navActive:''}`}><Gift size={18} /> Cupones</Link>
-          {isAdmin && (
+          {isSuperAdmin && (
             <Link onClick={() => setMenuOpen(false)} to="/admin/users" className={`${styles.navItem} ${location.pathname==='/admin/users'?styles.navActive:''}`}><Shield size={18} /> Usuarios</Link>
           )}
         </nav>

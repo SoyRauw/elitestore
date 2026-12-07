@@ -13,11 +13,25 @@ export const AuthProvider = ({ children }) => {
       setProfile(null)
       return
     }
-    const { data, error } = await supabase
+
+    const baseSelect = 'id, username, name, email, role'
+    let { data, error } = await supabase
       .from('profiles')
-      .select('id, username, name, email, role')
+      .select(`${baseSelect}, store_scope`)
       .eq('id', userId)
       .maybeSingle()
+
+    // Compatibilidad mientras se aplica la migración de store_scope.
+    if (error && (/store_scope/i.test(error.message || '') || error.code === '42703')) {
+      const retry = await supabase
+        .from('profiles')
+        .select(baseSelect)
+        .eq('id', userId)
+        .maybeSingle()
+      data = retry.data ? { ...retry.data, store_scope: 'all' } : null
+      error = retry.error
+    }
+
     if (error) {
       console.error('Error cargando perfil:', error)
       setProfile(null)
@@ -54,7 +68,9 @@ export const AuthProvider = ({ children }) => {
     user,
     profile,
     role: profile?.role || null,
+    storeScope: profile?.store_scope || 'all',
     isAdmin: profile?.role === 'admin',
+    isSuperAdmin: profile?.role === 'admin' && (profile?.store_scope || 'all') === 'all',
     isSeller: profile?.role === 'seller',
     loading,
     signIn,

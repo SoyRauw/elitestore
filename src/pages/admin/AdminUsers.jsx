@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { createClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
-import { Plus, X, User, Shield, Save } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
+import { Plus, X, User, Shield, Save, Store } from 'lucide-react'
 import AdminLayout from '../../components/admin/AdminLayout'
 import ConfirmModal from '../../components/admin/ConfirmModal'
 import * as V from '../../lib/validation'
@@ -27,6 +28,7 @@ const emptyForm = {
   username: '',
   password: '',
   role: 'seller',
+  store_scope: 'usa',
 }
 
 const ROLE_LABELS = {
@@ -34,7 +36,14 @@ const ROLE_LABELS = {
   seller: 'Vendedor',
 }
 
+const STORE_LABELS = {
+  all: 'Todas las tiendas',
+  elite: 'Elite Store',
+  usa: 'USA Super Store',
+}
+
 export default function AdminUsers() {
+  const { user: currentUser } = useAuth()
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -48,7 +57,7 @@ export default function AdminUsers() {
     setLoading(true)
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, username, email, name, role, created_at')
+      .select('id, username, email, name, role, store_scope, created_at')
       .order('created_at', { ascending: false })
     if (error) console.error('Error cargando usuarios:', error)
     setUsers(data || [])
@@ -77,6 +86,7 @@ export default function AdminUsers() {
       (v) => V.minLength(v, 'La contraseña', 6),
     ])
     errs.role = V.oneOf(form.role, 'El rol', ['admin', 'seller'])
+    errs.store_scope = V.oneOf(form.store_scope, 'La tienda', ['all', 'elite', 'usa'])
     Object.keys(errs).forEach(k => { if (!errs[k]) delete errs[k] })
     return errs
   }, [form, users])
@@ -119,6 +129,7 @@ export default function AdminUsers() {
             username,
             name: username,
             role: form.role,
+            store_scope: form.store_scope,
           },
         },
       })
@@ -135,6 +146,7 @@ export default function AdminUsers() {
           email,
           name: username,
           role: form.role,
+          store_scope: form.store_scope,
         }, { onConflict: 'id' })
 
       if (profileError) throw profileError
@@ -162,6 +174,10 @@ export default function AdminUsers() {
   }
 
   const handleRoleChange = async (userId, newRole) => {
+    if (userId === currentUser?.id && newRole !== 'admin') {
+      alert('No puedes quitarte el rol de administrador a ti mismo')
+      return
+    }
     const { error } = await supabase
       .from('profiles')
       .update({ role: newRole })
@@ -169,6 +185,23 @@ export default function AdminUsers() {
     if (error) {
       console.error('Error cambiando rol:', error)
       alert('No se pudo cambiar el rol')
+    } else {
+      fetchUsers()
+    }
+  }
+
+  const handleStoreScopeChange = async (userId, storeScope) => {
+    if (userId === currentUser?.id && storeScope !== 'all') {
+      alert('No puedes quitarte el acceso a todas las tiendas a ti mismo')
+      return
+    }
+    const { error } = await supabase
+      .from('profiles')
+      .update({ store_scope: storeScope })
+      .eq('id', userId)
+    if (error) {
+      console.error('Error cambiando tienda:', error)
+      alert('No se pudo cambiar la tienda del usuario')
     } else {
       fetchUsers()
     }
@@ -200,6 +233,7 @@ export default function AdminUsers() {
                     <th>Usuario</th>
                     <th>Correo interno</th>
                     <th>Rol</th>
+                    <th>Tienda</th>
                     <th>Creado</th>
                     <th>Acciones</th>
                   </tr>
@@ -224,6 +258,17 @@ export default function AdminUsers() {
                         >
                           <option value="admin">Administrador</option>
                           <option value="seller">Vendedor</option>
+                        </select>
+                      </td>
+                      <td>
+                        <select
+                          className={styles.roleSelect}
+                          value={u.store_scope || 'all'}
+                          onChange={(e) => handleStoreScopeChange(u.id, e.target.value)}
+                        >
+                          <option value="all">Todas</option>
+                          <option value="elite">Elite</option>
+                          <option value="usa">USA</option>
                         </select>
                       </td>
                       <td>{u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</td>
@@ -267,6 +312,18 @@ export default function AdminUsers() {
                         >
                           <option value="admin">Administrador</option>
                           <option value="seller">Vendedor</option>
+                        </select>
+                      </div>
+                      <div className={styles.mobileCardRow}>
+                        <span>Tienda</span>
+                        <select
+                          className={styles.roleSelect}
+                          value={u.store_scope || 'all'}
+                          onChange={(e) => handleStoreScopeChange(u.id, e.target.value)}
+                        >
+                          <option value="all">Todas</option>
+                          <option value="elite">Elite</option>
+                          <option value="usa">USA</option>
                         </select>
                       </div>
                     </div>
@@ -331,6 +388,20 @@ export default function AdminUsers() {
                   {validationErrors.role && <span className={styles.fieldError}>{validationErrors.role}</span>}
                 </div>
 
+                <div className={styles.field}>
+                  <label><Store size={14} style={{ display: 'inline', marginRight: '0.25rem' }} /> Tienda *</label>
+                  <select
+                    className={`${styles.input} ${validationErrors.store_scope ? styles.inputError : ''}`}
+                    value={form.store_scope}
+                    onChange={(e) => setForm({ ...form, store_scope: e.target.value })}
+                  >
+                    <option value="all">Todas las tiendas</option>
+                    <option value="elite">Elite Store</option>
+                    <option value="usa">USA Super Store</option>
+                  </select>
+                  {validationErrors.store_scope && <span className={styles.fieldError}>{validationErrors.store_scope}</span>}
+                </div>
+
                 {error && <p className={styles.formError}>{error}</p>}
 
                 <div className={styles.formActions}>
@@ -352,6 +423,7 @@ export default function AdminUsers() {
                 <ul className={styles.summaryList}>
                   <li><span className={styles.summaryLabel}>Usuario</span><span className={styles.summaryValue}>{form.username.trim().toLowerCase() || '—'}</span></li>
                   <li><span className={styles.summaryLabel}>Rol</span><span className={styles.summaryValue}>{ROLE_LABELS[form.role] || '—'}</span></li>
+                  <li><span className={styles.summaryLabel}>Tienda</span><span className={styles.summaryValue}>{STORE_LABELS[form.store_scope] || '—'}</span></li>
                   <li><span className={styles.summaryLabel}>Correo interno</span><span className={styles.summaryValue}>{form.username.trim() ? `${form.username.trim().toLowerCase()}@${INTERNAL_EMAIL_DOMAIN}` : '—'}</span></li>
                 </ul>
               </ConfirmModal>

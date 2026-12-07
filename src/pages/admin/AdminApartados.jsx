@@ -20,6 +20,7 @@ import POSProductSearch from '../../components/admin/POSProductSearch'
 import POSPaymentPanel from '../../components/admin/POSPaymentPanel'
 import POSCart from '../../components/admin/POSCart'
 import VueltoMixto from '../../components/admin/VueltoMixto'
+import { useStore } from '../../context/StoreContext'
 import ApartadoReceiptView, { printApartadoReceipt } from '../../components/admin/ApartadoReceiptView'
 import AbonoReceiptView, { printAbonoReceipt } from '../../components/admin/AbonoReceiptView'
 import ReceiptView, { printReceipt } from '../../components/admin/ReceiptView'
@@ -46,7 +47,9 @@ const METHOD_LABELS = {
 
 export default function AdminApartados() {
   const { user } = useAuth()
-  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id)
+  const { store } = useStore()
+  const activeStore = store === 'all' ? null : store
+  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id, activeStore)
   const sessionId = session?.id || null
 
   const [view, setView] = useState('nuevo') // 'nuevo' | 'lista'
@@ -935,6 +938,20 @@ export default function AdminApartados() {
     )
   })
 
+  if (!activeStore) {
+    return (
+      <AdminLayout>
+        <div className={styles.page}>
+          <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--color-dark-soft)' }}>
+            <Lock size={32} />
+            <h2 style={{ color: 'var(--color-dark)', marginTop: '0.75rem' }}>Selecciona una tienda</h2>
+            <p>Elige Elite Store o USA Super Store en el selector de tienda para gestionar sus apartados.</p>
+          </div>
+        </div>
+      </AdminLayout>
+    )
+  }
+
   return (
     <AdminLayout>
       <div className={styles.page}>
@@ -1029,7 +1046,7 @@ export default function AdminApartados() {
 
               <div className={styles.card}>
                 <p className={styles.blockLabel}>Prendas a apartar</p>
-                <POSProductSearch onAdd={addItem} wholesaleMode={false} exchangeRate={session.exchange_rate ? parseFloat(session.exchange_rate) : 0} />
+                <POSProductSearch onAdd={addItem} wholesaleMode={false} exchangeRate={session.exchange_rate ? parseFloat(session.exchange_rate) : 0} storeId={activeStore} />
               </div>
             </div>
 

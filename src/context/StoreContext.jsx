@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../hooks/useAuth'
 
 const StoreContext = createContext(null)
 const STORAGE_KEY = 'elite-admin-store'
@@ -10,7 +11,22 @@ export const STORES = [
 ]
 
 export function StoreProvider({ children }) {
-  const [store, setStore] = useState(() => {
+  const { storeScope } = useAuth()
+
+  // Un usuario con alcance fijo no puede cambiarse a otra tienda.
+  const forcedStore = storeScope === 'usa'
+    ? 'usa'
+    : storeScope === 'elite'
+      ? 'elite'
+      : null
+
+  const availableStores = useMemo(
+    () => (forcedStore ? STORES.filter((item) => item.id === forcedStore) : STORES),
+    [forcedStore]
+  )
+
+  const [store, setStoreState] = useState(() => {
+    if (forcedStore) return forcedStore
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY)
       return STORES.some((item) => item.id === saved) ? saved : 'all'
@@ -20,23 +36,39 @@ export function StoreProvider({ children }) {
   })
 
   useEffect(() => {
+    if (forcedStore && store !== forcedStore) {
+      setStoreState(forcedStore)
+    }
+  }, [forcedStore, store])
+
+  useEffect(() => {
+    if (forcedStore) return
     try {
       window.localStorage.setItem(STORAGE_KEY, store)
     } catch {
       // ignore
     }
-  }, [store])
+  }, [store, forcedStore])
+
+  const setStore = useCallback((next) => {
+    if (forcedStore && next !== forcedStore) return
+    setStoreState(next)
+  }, [forcedStore])
+
+  const effectiveStore = forcedStore || store
 
   const value = useMemo(() => {
-    const current = STORES.find((item) => item.id === store) || STORES[0]
+    const current = STORES.find((item) => item.id === effectiveStore) || STORES[0]
     return {
-      store,
+      store: effectiveStore,
       setStore,
       storeLabel: current.label,
       storeShort: current.short,
-      isAllStores: store === 'all',
+      isAllStores: effectiveStore === 'all',
+      availableStores,
+      canSwitchStore: !forcedStore,
     }
-  }, [store])
+  }, [effectiveStore, setStore, availableStores, forcedStore])
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

@@ -34,7 +34,7 @@ export default function AdminGiftCards() {
   const { user } = useAuth()
   const { store } = useStore()
   const giftStore = store === 'all' ? 'elite' : store
-  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id)
+  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id, giftStore)
   const sessionId = session?.id
 
   const [view, setView] = useState('nueva') // 'nueva' | 'lista'

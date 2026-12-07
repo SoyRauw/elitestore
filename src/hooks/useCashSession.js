@@ -2,18 +2,24 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { drawerFromLedger } from '../lib/bills'
 
-export function useCashSession(userId) {
+export function useCashSession(userId, storeId) {
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   const fetchSession = useCallback(async () => {
+    if (!storeId) {
+      setSession(null)
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError(null)
     try {
       const { data, error: supaError } = await supabase
         .from('cash_sessions')
         .select('*')
+        .eq('store_id', storeId)
         .eq('status', 'open')
         .order('opened_at', { ascending: false })
         .limit(1)
@@ -26,7 +32,7 @@ export function useCashSession(userId) {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [storeId])
 
   useEffect(() => {
     fetchSession()
@@ -34,10 +40,12 @@ export function useCashSession(userId) {
 
   const openSession = async (openingAmount, exchangeRate, openingBills) => {
     if (!userId) throw new Error('No hay usuario autenticado')
+    if (!storeId) throw new Error('Selecciona una tienda para abrir la caja')
     const { data, error: supaError } = await supabase
       .from('cash_sessions')
       .insert([{
         user_id: userId,
+        store_id: storeId,
         status: 'open',
         opening_amount: parseFloat(openingAmount) || 0,
         exchange_rate: exchangeRate ? parseFloat(exchangeRate) : null,
@@ -258,10 +266,12 @@ export async function fetchSessionDrawer(sessionId) {
 }
 
 /** Closing counts from the last closed session (to carry over the drawer) */
-export async function fetchLastCloseBills() {
+export async function fetchLastCloseBills(storeId) {
+  if (!storeId) return null
   const { data: last, error: lastError } = await supabase
     .from('cash_sessions')
     .select('id')
+    .eq('store_id', storeId)
     .eq('status', 'closed')
     .order('closed_at', { ascending: false })
     .limit(1)
