@@ -19,6 +19,12 @@ import styles from './MenHome.module.css'
 
 const MAX_SIZES = 6
 
+const BRAND_PILLARS = [
+  { number: '01', label: 'Corte' },
+  { number: '02', label: 'Caída' },
+  { number: '03', label: 'Carácter' },
+]
+
 const formatPrice = (value) => `$${Number(value || 0).toFixed(2)}`
 
 const imageForProduct = (product) => {
@@ -152,8 +158,8 @@ export default function MenHome({ preview = false }) {
             </h1>
 
             <p className={styles.heroText}>
-              Piezas elegidas por corte, caída y calidad. Para vestir todos
-              los días sin pensarlo demasiado.
+              Corte, caída y calidad. Ropa para todos los días, sin pensarlo
+              demasiado.
             </p>
 
             {leadProduct && (
@@ -325,26 +331,24 @@ export default function MenHome({ preview = false }) {
         <div className={styles.container}>
           <div className={styles.editorialGrid}>
             <div className={styles.editorialCopy}>
-              <span className={styles.eyebrow}>La selección</span>
+              <span className={styles.eyebrow}>Nuestro código</span>
               <h2 className={styles.editorialTitle}>
-                Pocas piezas.
-                <span>Las correctas.</span>
+                Presencia.
+                <span>Sin ruido.</span>
               </h2>
               <p className={styles.editorialText}>
-                No llenamos la tienda de todo. Elegimos denim, básicos y calzado
-                que combinan entre sí y aguantan el uso diario.
+                Cortes limpios, materiales que aguantan y un estilo que no
+                necesita explicación. Ropa masculina para el día a día, sin exceso.
               </p>
 
-              {displayCategories.length > 0 && (
-                <ul className={styles.editorialList}>
-                  {displayCategories.slice(0, 3).map((category, index) => (
-                    <li key={category.id}>
-                      <span>{String(index + 1).padStart(2, '0')}</span>
-                      {category.name}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <ul className={styles.editorialList}>
+                {BRAND_PILLARS.map((pillar) => (
+                  <li key={pillar.number}>
+                    <span>{pillar.number}</span>
+                    {pillar.label}
+                  </li>
+                ))}
+              </ul>
 
               <Link to={catalogHref} className={styles.textLink}>
                 Conocer la colección <ArrowRight size={14} />
