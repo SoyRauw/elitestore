@@ -8,7 +8,6 @@ import { BILL_DENOMINATIONS, emptyBillCounts, drawerFromLedger, sumBills, format
 import { DollarSign, Lock, Unlock, AlertCircle, Loader2, Coins, ArrowDownUp } from 'lucide-react'
 import AdminLayout from '../../components/admin/AdminLayout'
 import ConfirmModal from '../../components/admin/ConfirmModal'
-import { useStore } from '../../context/StoreContext'
 import * as V from '../../lib/validation'
 import styles from './AdminCash.module.css'
 
@@ -28,9 +27,7 @@ const PAYMENT_METHODS = {
 
 export default function AdminCash() {
   const { user } = useAuth()
-  const { store, storeLabel } = useStore()
-  const activeStore = store === 'all' ? null : store
-  const { session, loading, error, refresh, openSession, closeSession } = useCashSession(user?.id, activeStore)
+  const { session, loading, error, refresh, openSession, closeSession } = useCashSession(user?.id)
   const [history, setHistory] = useState([])
   const [historyLoading, setHistoryLoading] = useState(true)
 
@@ -51,12 +48,12 @@ export default function AdminCash() {
 
   // Pre-fill the euro rate + suggest carrying over the last close's drawer
   useEffect(() => {
-    if (session || !activeStore) return
+    if (session) return
     let cancelled = false
     const init = async () => {
       setLastCloseLoading(true)
       try {
-        const last = await fetchLastCloseBills(activeStore)
+        const last = await fetchLastCloseBills()
         if (!cancelled && last && Object.values(last.drawer).some((q) => q > 0)) {
           setOpeningBills(last.drawer)
         }
@@ -77,25 +74,19 @@ export default function AdminCash() {
     init()
     fetchInitialRate()
     return () => { cancelled = true }
-  }, [session, activeStore])
+  }, [session])
 
   const fetchHistory = useCallback(async () => {
-    if (!activeStore) {
-      setHistory([])
-      setHistoryLoading(false)
-      return
-    }
     setHistoryLoading(true)
     const { data } = await supabase
       .from('cash_sessions')
       .select('*')
-      .eq('store_id', activeStore)
       .eq('status', 'closed')
       .order('closed_at', { ascending: false })
       .limit(20)
     setHistory(data || [])
     setHistoryLoading(false)
-  }, [activeStore])
+  }, [])
 
   useEffect(() => {
     fetchHistory()
@@ -132,9 +123,8 @@ export default function AdminCash() {
   }
 
   const handleCarryOver = () => {
-    if (!activeStore) return
     setLastCloseLoading(true)
-    fetchLastCloseBills(activeStore)
+    fetchLastCloseBills()
       .then((last) => { if (last) setOpeningBills(last.drawer) })
       .finally(() => setLastCloseLoading(false))
   }
@@ -222,35 +212,13 @@ export default function AdminCash() {
     }
   }
 
-  if (!activeStore) {
-    return (
-      <AdminLayout>
-        <div className={styles.page}>
-          <div className={styles.topBar}>
-            <div>
-              <h1 className={styles.pageTitle}>Control de Caja</h1>
-              <p className={styles.pageSubtitle}>Selecciona una tienda para ver su caja</p>
-            </div>
-          </div>
-          <div className={styles.card}>
-            <div className={styles.statusClosed}><Lock size={20} /> Selecciona una tienda</div>
-            <p style={{ marginTop: '1rem', color: 'var(--color-dark-soft)' }}>
-              Elige <strong>Elite Store</strong> o <strong>USA Super Store</strong> en el selector de tienda
-              para abrir o cerrar su caja. Cada tienda tiene su propia caja.
-            </p>
-          </div>
-        </div>
-      </AdminLayout>
-    )
-  }
-
   return (
     <AdminLayout>
       <div className={styles.page}>
         <div className={styles.topBar}>
           <div>
             <h1 className={styles.pageTitle}>Control de Caja</h1>
-            <p className={styles.pageSubtitle}>Gestiona apertura y cierre de turno · {storeLabel}</p>
+            <p className={styles.pageSubtitle}>Gestiona apertura y cierre de turno</p>
           </div>
         </div>
 

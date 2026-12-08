@@ -51,7 +51,7 @@ const ADMIN_ONLY_ROUTES = [
 ]
 
 function ProtectedRoute({ children }) {
-  const { user, loading, role, isSuperAdmin } = useAuth()
+  const { user, loading, role, isSuperAdmin, storeScope } = useAuth()
   const location = useLocation()
 
   if (loading) return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Cargando...</div>
@@ -60,14 +60,24 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/admin" replace />
   }
 
+  const sellerHome = storeScope === 'all' ? '/admin/pos' : '/admin/inventory'
+
   // Solo el superadmin puede administrar usuarios.
   if (location.pathname.startsWith('/admin/users') && !isSuperAdmin) {
-    return <Navigate to={role === 'admin' ? '/admin/dashboard' : '/admin/pos'} replace />
+    return <Navigate to={role === 'admin' ? '/admin/dashboard' : sellerHome} replace />
+  }
+
+  // POS y Caja solo para usuarios con acceso a todas las tiendas.
+  if (
+    (location.pathname.startsWith('/admin/pos') || location.pathname.startsWith('/admin/cash')) &&
+    storeScope !== 'all'
+  ) {
+    return <Navigate to={role === 'admin' ? '/admin/dashboard' : sellerHome} replace />
   }
 
   // Non-admin users cannot access admin-only routes.
   if (role !== 'admin' && ADMIN_ONLY_ROUTES.some(path => location.pathname.startsWith(path))) {
-    return <Navigate to="/admin/pos" replace />
+    return <Navigate to={sellerHome} replace />
   }
 
   return children ? children : <Outlet />

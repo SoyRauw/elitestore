@@ -31,11 +31,7 @@ export default function AdminCoupons() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const { isAdmin, isSuperAdmin, storeScope } = useAuth()
-  const canCreateCoupon = isSuperAdmin || (isAdmin && storeScope === 'usa')
-  const canManageCoupon = (coupon) => (
-    isSuperAdmin || (isAdmin && storeScope === 'usa' && coupon.store_scope === 'usa')
-  )
+  const { isAdmin } = useAuth()
 
   const fetchCoupons = async () => {
     setLoading(true)
@@ -52,7 +48,7 @@ export default function AdminCoupons() {
 
   const handleNew = () => {
     setEditCoupon(null)
-    setForm({ ...emptyForm, store_scope: isSuperAdmin ? 'ambos' : 'usa' })
+    setForm(emptyForm)
     setShowForm(true)
   }
 
@@ -121,7 +117,7 @@ export default function AdminCoupons() {
       usage_limit: parseInt(form.usage_limit) || 1,
       end_date: form.end_date || null,
       is_active: form.is_active,
-      store_scope: isSuperAdmin ? (form.store_scope || 'ambos') : 'usa',
+      store_scope: form.store_scope || 'ambos',
     }
     try {
       if (editCoupon) {
@@ -159,7 +155,7 @@ export default function AdminCoupons() {
             <h1 className={styles.pageTitle}>Cupones y Descuentos</h1>
             <p className={styles.pageSubtitle}>{coupons.length} cupones creados</p>
           </div>
-          {canCreateCoupon && (
+          {isAdmin && (
             <button className="btn btn-primary" onClick={handleNew}>
               <Plus size={16} /> Nuevo cupón
             </button>
@@ -172,7 +168,7 @@ export default function AdminCoupons() {
           <div className={styles.emptyCard}>
             <Tag size={48} />
             <p>No hay cupones creados</p>
-            {canCreateCoupon && (
+            {isAdmin && (
               <button className="btn btn-primary" onClick={handleNew} style={{ marginTop: '0.5rem' }}>
                 Crear primer cupón
               </button>
@@ -193,7 +189,7 @@ export default function AdminCoupons() {
                     </span>
                   </div>
                   <div className={styles.cardActions}>
-                    {canManageCoupon(coupon) && (
+                    {isAdmin && (
                       <>
                         <button className={styles.iconBtn} onClick={() => handleEdit(coupon)} aria-label="Editar">
                           <Edit2 size={14} />
@@ -246,7 +242,7 @@ export default function AdminCoupons() {
             ))}
           </div>
         )}
-        {isSuperAdmin && <DayDiscounts />}
+        <DayDiscounts />
       </div>
 
       <AnimatePresence>
@@ -319,8 +315,8 @@ export default function AdminCoupons() {
                   <div className={styles.field}>
                     <label>Aplicar en</label>
                     <select className={styles.input} value={form.store_scope} onChange={(e) => setForm({ ...form, store_scope: e.target.value })}>
-                      <option value="ambos" disabled={!isSuperAdmin}>Elite + USA (ambas)</option>
-                      <option value="elite" disabled={!isSuperAdmin}>Solo Elite Store</option>
+                      <option value="ambos">Elite + USA (ambas)</option>
+                      <option value="elite">Solo Elite Store</option>
                       <option value="usa">Solo USA Super Store</option>
                     </select>
                   </div>

@@ -8,7 +8,7 @@ import styles from './AdminLayout.module.css'
 
 export default function AdminLayout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { signOut, isAdmin, isSuperAdmin } = useAuth()
+  const { signOut, isAdmin, isSuperAdmin, storeScope } = useAuth()
   const { store, setStore, storeLabel, availableStores, canSwitchStore } = useStore()
   const navigate = useNavigate()
   const location = useLocation()
@@ -79,8 +79,12 @@ export default function AdminLayout({ children }) {
           {isAdmin && (
             <Link onClick={() => setMenuOpen(false)} to="/admin/finance" className={`${styles.navItem} ${location.pathname==='/admin/finance'?styles.navActive:''}`}><Wallet size={18} /> Finanzas</Link>
           )}
-          <Link onClick={() => setMenuOpen(false)} to="/admin/pos" className={`${styles.navItem} ${location.pathname==='/admin/pos'?styles.navActive:''}`}><Store size={18} /> POS</Link>
-          <Link onClick={() => setMenuOpen(false)} to="/admin/cash" className={`${styles.navItem} ${location.pathname==='/admin/cash'?styles.navActive:''}`}><Banknote size={18} /> Caja</Link>
+          {storeScope === 'all' && (
+            <>
+              <Link onClick={() => setMenuOpen(false)} to="/admin/pos" className={`${styles.navItem} ${location.pathname==='/admin/pos'?styles.navActive:''}`}><Store size={18} /> POS</Link>
+              <Link onClick={() => setMenuOpen(false)} to="/admin/cash" className={`${styles.navItem} ${location.pathname==='/admin/cash'?styles.navActive:''}`}><Banknote size={18} /> Caja</Link>
+            </>
+          )}
           {isAdmin && (
             <Link onClick={() => setMenuOpen(false)} to="/admin/reports" className={`${styles.navItem} ${location.pathname==='/admin/reports'?styles.navActive:''}`}><FileText size={18} /> Reportes</Link>
           )}

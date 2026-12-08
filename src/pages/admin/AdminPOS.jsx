@@ -9,7 +9,6 @@ import ConfirmModal from '../../components/admin/ConfirmModal'
 import POSProductSearch from '../../components/admin/POSProductSearch'
 import POSCart from '../../components/admin/POSCart'
 import ReceiptView, { printReceipt } from '../../components/admin/ReceiptView'
-import { useStore } from '../../context/StoreContext'
 import { formatVariantLabel } from '../../lib/sku'
 import { fetchEuroRate, formatRate } from '../../lib/rate'
 import { sumBills } from '../../lib/bills'
@@ -47,10 +46,8 @@ function calculateItemPrice(product, variant, isWholesale) {
 
 export default function AdminPOS() {
   const { user } = useAuth()
-  const { store } = useStore()
-  const activeStore = store === 'all' ? null : store
   const userId = user?.id || null
-  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id, activeStore)
+  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id)
 
   // Cash drawer (bill-level) for the open session
   const [sessionDrawer, setSessionDrawer] = useState(null)
@@ -163,9 +160,7 @@ export default function AdminPOS() {
     const saved = loadPosDraft(userId)
 
     if (saved) {
-      const savedItems = (Array.isArray(saved.items) ? saved.items : []).filter(
-        (item) => !activeStore || (item.product?.store_id || item.variant?.store_id) === activeStore
-      )
+      const savedItems = Array.isArray(saved.items) ? saved.items : []
       setItems(savedItems)
       setWholesaleMode(!!saved.wholesaleMode)
       setCustomer({ ...EMPTY_CUSTOMER, ...(saved.customer || {}) })
@@ -186,7 +181,7 @@ export default function AdminPOS() {
 
     draftUserRef.current = userId
     setDraftLoaded(true)
-  }, [userId, activeStore, revalidateRestoredItems])
+  }, [userId, revalidateRestoredItems])
 
   useEffect(() => {
     if (!draftLoaded || !userId || draftUserRef.current !== userId) return
@@ -354,11 +349,6 @@ export default function AdminPOS() {
   }, [dayDiscountAmount, appliedCoupon])
 
   const addItem = useCallback((product, variant) => {
-    const itemStore = variant.store_id || product.store_id
-    if (activeStore && itemStore !== activeStore) {
-      setError(`Este producto es de otra tienda. Estás vendiendo en ${activeStore === 'usa' ? 'USA Super Store' : 'Elite Store'}.`)
-      return
-    }
     if (wholesaleMode && !(variant.wholesale_price || product.wholesale_price)) {
       setError(`El producto ${product.name} no tiene precio al mayor`)
       return
@@ -381,7 +371,7 @@ export default function AdminPOS() {
 
       return [...prev, { product, variant, quantity: 1, wholesale: wholesaleMode, price: calculateItemPrice(product, variant, wholesaleMode) }]
     })
-  }, [wholesaleMode, activeStore])
+  }, [wholesaleMode])
 
   const updateQuantity = useCallback((index, quantity) => {
     setItems((prev) => {
@@ -702,16 +692,7 @@ export default function AdminPOS() {
       const saleStores = [...new Set(
         items.map((item) => item.product?.store_id || item.variant?.store_id || 'elite')
       )]
-
-      if (!activeStore) {
-        throw new Error('Selecciona una tienda antes de cobrar')
-      }
-
-      if (saleStores.some((saleStore) => saleStore !== activeStore)) {
-        throw new Error('Hay productos de otra tienda en el carrito. Quítalos antes de cobrar.')
-      }
-
-      const saleStoreId = activeStore
+      const saleStoreId = saleStores.length === 1 ? saleStores[0] : 'mixed'
 
       const dayDiscountId = dayDiscountAmount > 0 && dayDiscountCalc.applied.length === 1
         ? dayDiscountCalc.applied[0].discountId
@@ -981,20 +962,6 @@ export default function AdminPOS() {
     window.open(`https://wa.me/${completedSale.customer?.phone || '584226594559'}?text=${encoded}`, '_blank')
   }
 
-  if (!activeStore) {
-    return (
-      <AdminLayout>
-        <div className={styles.page}>
-          <div className={styles.noSession}>
-            <Lock size={48} className={styles.noSessionIcon} />
-            <h2 className={styles.noSessionTitle}>Selecciona una tienda</h2>
-            <p>Elige Elite Store o USA Super Store en el selector de tienda para abrir su caja y vender.</p>
-          </div>
-        </div>
-      </AdminLayout>
-    )
-  }
-
   if (sessionLoading) {
     return (
       <AdminLayout>
@@ -1070,7 +1037,7 @@ export default function AdminPOS() {
 
           <div className={styles.layout}>
             <div className={styles.leftPanel}>
-              <POSProductSearch onAdd={addItem} wholesaleMode={wholesaleMode} exchangeRate={session.exchange_rate ? parseFloat(session.exchange_rate) : 0} storeId={activeStore} />
+              <POSProductSearch onAdd={addItem} wholesaleMode={wholesaleMode} exchangeRate={session.exchange_rate ? parseFloat(session.exchange_rate) : 0} />
             </div>
             <div className={styles.rightPanel}>
               <POSCart

@@ -28,7 +28,7 @@ const emptyForm = {
   username: '',
   password: '',
   role: 'seller',
-  store_scope: 'usa',
+  store_scope: 'all',
 }
 
 const ROLE_LABELS = {
