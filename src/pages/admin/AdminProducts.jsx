@@ -12,6 +12,7 @@ import AdminLayout from '../../components/admin/AdminLayout'
 import ConfirmModal from '../../components/admin/ConfirmModal'
 import Pagination from '../../components/admin/Pagination'
 import { useStore } from '../../context/StoreContext'
+import { clearMenStoreStatusCache } from '../../hooks/useMenStoreStatus'
 import {
   generateProductId, generateProductCode, generateVariantCode,
   sortVariants, variantGroupKey, sizeSkuSuffix
@@ -151,6 +152,7 @@ export default function AdminProducts() {
 
     await supabase.from('product_variants').delete().in('product_id', idsArray)
     await supabase.from('products').delete().in('id', idsArray)
+    clearMenStoreStatusCache()
     setDeleteConfirm(null)
     fetchData()
   }
@@ -1366,6 +1368,8 @@ function ProductFormModal({ product, categories, allProducts, defaultStore = 'el
           if (updateError) throw updateError
         }
       }
+
+      if (payload.store_id === 'men') clearMenStoreStatusCache()
 
       onSaved()
       setVariants(prev => sortState(prev.map(v => {

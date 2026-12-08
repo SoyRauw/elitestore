@@ -3,21 +3,36 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   ArrowRight,
-  BadgeCheck,
-  RotateCcw,
-  Sparkles,
+  ArrowUpRight,
+  MessageCircle,
+  ShieldCheck,
   Truck,
 } from 'lucide-react'
 import { useProducts, useCategories } from '../../hooks/useProducts'
-import { getVariantModels } from '../../lib/sku'
+import { getVariantModels, getProductPriceRange } from '../../lib/sku'
+import { WHATSAPP_NUMBER } from '../../lib/whatsapp'
 import { usePageMeta } from '../../lib/seo'
 import ProductCard from '../../components/store/ProductCard'
-import CategoryArtwork from '../../components/store/CategoryArtwork'
 import { MEN_PREVIEW_CATEGORIES, MEN_PREVIEW_PRODUCTS } from '../../lib/menPreview'
-import menLogo from '../../assets/portal/men-logo-light.png'
+import menMark from '../../assets/portal/men-mark-light.png'
 import styles from './MenHome.module.css'
 
-const FEATURED_COUNT = 8
+const MAX_SIZES = 6
+
+const formatPrice = (value) => `$${Number(value || 0).toFixed(2)}`
+
+const imageForProduct = (product) => {
+  if (!product) return null
+  const model = getVariantModels(product)[0]
+  return model?.image || product.images?.[0] || null
+}
+
+const priceLabelForProduct = (product) => {
+  const range = getProductPriceRange(product)
+  if (!range.min && !range.max) return null
+  if (range.min === range.max) return formatPrice(range.min)
+  return `${formatPrice(range.min)} – ${formatPrice(range.max)}`
+}
 
 export default function MenHome({ preview = false }) {
   const { products, loading } = useProducts({ storeId: 'men' })
@@ -51,176 +66,384 @@ export default function MenHome({ preview = false }) {
       .filter((category) => counts.has(category.id))
       .map((category) => ({ ...category, count: counts.get(category.id) }))
       .sort((a, b) => b.count - a.count)
-      .slice(0, 6)
+      .slice(0, 8)
   }, [preview, displayProducts, categories])
 
-  const featuredProducts = useMemo(
-    () => [...displayProducts].sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, FEATURED_COUNT),
-    [displayProducts]
+  const leadProduct = displayProducts[0] || null
+  const leadModels = useMemo(
+    () => (leadProduct ? getVariantModels(leadProduct) : []),
+    [leadProduct]
   )
+  const leadModel = leadModels[0] || null
+  const leadImage = leadModel?.image || leadProduct?.images?.[0] || null
+  const leadSizes = leadModel?.sizes || []
+  const leadPrice = useMemo(
+    () => (leadProduct ? priceLabelForProduct(leadProduct) : null),
+    [leadProduct]
+  )
+  const leadCategory = leadProduct?.categories?.name || null
+  const leadHref = leadProduct && !preview ? `/men/product/${leadProduct.id}` : null
 
-  const catalogHref = preview ? '/men/preview' : '/men/catalog'
+  const collectionProducts = displayProducts.length > 1 ? displayProducts : []
+  const collectionCount = Math.min(collectionProducts.length, 4)
+
+  const editorialImages = useMemo(() => {
+    const images = []
+    const seen = new Set()
+    displayProducts.slice(1).forEach((product) => {
+      const image = imageForProduct(product)
+      if (image && !seen.has(image)) {
+        seen.add(image)
+        images.push(image)
+      }
+    })
+    return images.slice(0, 2)
+  }, [displayProducts])
+
+  const hasEditorialPair = editorialImages.length >= 2
+  const mainEditorialImage = hasEditorialPair ? editorialImages[0] : null
+  const smallEditorialImage = hasEditorialPair
+    ? editorialImages[1]
+    : (editorialImages[0] || leadImage)
+
+  const marqueeItems = useMemo(() => {
+    const names = displayCategories.map((category) => category.name)
+    const base = ["ELITE STORE MEN'S", ...names, 'DROP 001']
+    return Array.from({ length: 3 }).flatMap(() => base)
+  }, [displayCategories])
+
+  const catalogHref = preview ? '#coleccion' : '/men/catalog'
 
   return (
     <main className={styles.page}>
       {preview && (
         <div className={styles.previewBar}>
-          <span>Vista previa de diseño</span>
-          <span>Los productos son de muestra y no están a la venta</span>
+          <span className={styles.previewTag}>
+            <span className={styles.previewDot} aria-hidden="true" />
+            Vista previa de diseño
+          </span>
+          <span className={styles.previewNote}>
+            Productos de muestra · no están a la venta
+          </span>
+          <Link to="/men" className={styles.previewLink}>
+            Ver tienda real <ArrowUpRight size={13} />
+          </Link>
         </div>
       )}
 
       <section className={styles.hero}>
-        <span className={styles.heroPattern} aria-hidden="true" />
-        <span className={styles.heroGlow} aria-hidden="true" />
-
         <div className={styles.heroInner}>
           <motion.div
             className={styles.heroCopy}
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
           >
-            <span className={styles.eyebrow}>
-              <Sparkles size={14} /> ELITE STORE MEN&apos;S
+            <span className={styles.heroKicker}>
+              <span className={styles.kickerLine} aria-hidden="true" />
+              Drop 001{leadCategory ? ` · ${leadCategory}` : ''}
             </span>
-            <h1 className={styles.title}>
-              Estilo que <span className={styles.titleAccent}>se siente</span>
+
+            <h1 className={styles.heroTitle}>
+              Lo esencial,
+              <span className={styles.titleAccent}>
+                bien hecho<i className={styles.titleDot} aria-hidden="true" />
+              </span>
             </h1>
-            <p className={styles.subtitle}>
-              Básicos, denim y capas para todos los días. Una colección masculina
-              pensada para verse bien sin esfuerzo.
+
+            <p className={styles.heroText}>
+              Piezas elegidas por corte, caída y calidad. Para vestir todos
+              los días sin pensarlo demasiado.
             </p>
 
-            <div className={styles.heroActions}>
-              <Link to={catalogHref} className={styles.primaryBtn}>
-                Ver colección <ArrowRight size={16} />
-              </Link>
-              <a href="#categorias" className={styles.secondaryBtn}>
-                Explorar categorías
-              </a>
-            </div>
+            {leadProduct && (
+              <div className={styles.heroProduct}>
+                <span className={styles.heroProductLabel}>En portada</span>
+                <div className={styles.heroProductRow}>
+                  {leadHref ? (
+                    <Link to={leadHref} className={styles.heroProductName}>
+                      {leadProduct.name}
+                    </Link>
+                  ) : (
+                    <span className={styles.heroProductName}>{leadProduct.name}</span>
+                  )}
+                  {leadPrice && (
+                    <span className={styles.heroProductPrice}>{leadPrice}</span>
+                  )}
+                </div>
+                <div className={styles.heroProductMeta}>
+                  {leadCategory && <span>{leadCategory}</span>}
+                  {leadSizes.length > 0 && (
+                    <span>
+                      Tallas {leadSizes.slice(0, MAX_SIZES).join(' · ')}
+                      {leadSizes.length > MAX_SIZES ? ' +' : ''}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
-            <div className={styles.heroStats}>
-              <span><strong>Edición</strong> limitada</span>
-              <span><strong>Calidad</strong> premium</span>
-              <span><strong>Estilo</strong> sin esfuerzo</span>
+            <div className={styles.heroActions}>
+              {preview ? (
+                <a href={catalogHref} className={styles.primaryBtn}>
+                  Ver la colección <ArrowRight size={15} />
+                </a>
+              ) : leadHref ? (
+                <Link to={leadHref} className={styles.primaryBtn}>
+                  Ver la pieza <ArrowRight size={15} />
+                </Link>
+              ) : (
+                <Link to="/men/catalog" className={styles.primaryBtn}>
+                  Ver catálogo <ArrowRight size={15} />
+                </Link>
+              )}
+              <Link to={catalogHref} className={styles.ghostBtn}>
+                Todo el catálogo <ArrowUpRight size={15} />
+              </Link>
             </div>
           </motion.div>
 
           <motion.div
-            className={styles.logoStage}
-            initial={{ opacity: 0, scale: 0.94 }}
+            className={styles.heroMedia}
+            initial={{ opacity: 0, scale: 0.985 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.8, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
           >
-            <span className={styles.logoHalo} aria-hidden="true" />
-            <img src={menLogo} alt="Elite Store Men's" className={styles.heroLogo} />
-            <span className={styles.onlineBadge}>NUEVA COLECCIÓN</span>
+            {leadImage ? (
+              <img
+                src={leadImage}
+                alt={leadProduct?.name || "Elite Store Men's"}
+                className={styles.heroImage}
+                loading="eager"
+                fetchPriority="high"
+              />
+            ) : (
+              <div className={styles.heroFallback}>
+                <img src={menMark} alt="" className={styles.heroFallbackMark} />
+                <span>DROP 001</span>
+              </div>
+            )}
+
+            <span className={styles.mediaShade} aria-hidden="true" />
+            <span className={styles.mediaLabel}>Elite Store Men&apos;s — 001</span>
+            <span className={styles.mediaIndex} aria-hidden="true">01</span>
+            {leadCategory && <span className={styles.mediaTag}>{leadCategory}</span>}
+            {preview && <span className={styles.mediaPreviewTag}>Muestra</span>}
+            {leadHref && (
+              <Link
+                to={leadHref}
+                className={styles.mediaLink}
+                aria-label={`Ver ${leadProduct.name}`}
+              />
+            )}
           </motion.div>
         </div>
       </section>
 
-      <section className={styles.section} id="categorias">
-        <div className={styles.sectionHeader}>
-          <div>
-            <span className={styles.sectionEyebrow}>Compra por categoría</span>
-            <h2 className={styles.sectionTitle}>Tu uniforme diario</h2>
-          </div>
-          <Link to={catalogHref} className={styles.sectionLink}>
-            Ver todo <ArrowRight size={15} />
-          </Link>
-        </div>
-
-        <div className={styles.categoryGrid}>
-          {displayCategories.map((category) => {
-            const content = (
-              <>
-                <CategoryArtwork
-                  category={category.name}
-                  label={category.name}
-                  size="categoryCard"
-                  variant="men"
-                />
-                <span className={styles.categoryShade} aria-hidden="true" />
-                <span className={styles.categoryMeta}>
-                  {category.count > 0 ? `${category.count} piezas` : 'Ver'}
+      <div className={styles.marquee} aria-hidden="true">
+        <div className={styles.marqueeTrack}>
+          {[0, 1].map((group) => (
+            <div className={styles.marqueeGroup} key={group}>
+              {marqueeItems.map((item, index) => (
+                <span className={styles.marqueeItem} key={`${group}-${index}`}>
+                  {item}
+                  <span className={styles.marqueeStar}>✦</span>
                 </span>
-              </>
-            )
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
 
-            return preview ? (
-              <div key={category.id} className={styles.categoryCard}>{content}</div>
-            ) : (
-              <Link
-                key={category.id}
-                to={`/men/catalog?category=${category.id}`}
-                className={styles.categoryCard}
-              >
-                {content}
+      {displayCategories.length > 0 && (
+        <section className={styles.categoryBand}>
+          <div className={styles.container}>
+            <div className={styles.categoryHead}>
+              <span className={styles.eyebrow}>Categorías</span>
+              <span className={styles.categoryCount}>
+                {displayProducts.length} {displayProducts.length === 1 ? 'pieza' : 'piezas'} en tienda
+              </span>
+            </div>
+            <div className={styles.categoryRail}>
+              {displayCategories.map((category) => (
+                preview ? (
+                  <span key={category.id} className={styles.categoryChip}>
+                    {category.name}
+                    <span className={styles.categoryChipCount}>{category.count}</span>
+                  </span>
+                ) : (
+                  <Link
+                    key={category.id}
+                    to={`/men/catalog?category=${category.id}`}
+                    className={styles.categoryChip}
+                  >
+                    {category.name}
+                    <span className={styles.categoryChipCount}>{category.count}</span>
+                  </Link>
+                )
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {(loading && !preview) || collectionProducts.length > 0 ? (
+        <section className={styles.collection} id="coleccion">
+          <div className={styles.container}>
+            <header className={styles.sectionHead}>
+              <div>
+                <span className={styles.eyebrow}>En tienda</span>
+                <h2 className={styles.sectionTitle}>La colección</h2>
+              </div>
+              <Link to={catalogHref} className={styles.sectionLink}>
+                Ver catálogo <ArrowRight size={14} />
               </Link>
-            )
-          })}
+            </header>
+
+            {loading && !preview ? (
+              <div className={`${styles.productsGrid} ${styles.grid4}`}>
+                {[1, 2, 3, 4].map((item) => (
+                  <div key={item} className={`skeleton ${styles.productSkeleton}`} />
+                ))}
+              </div>
+            ) : (
+              <div
+                className={`${styles.productsGrid} ${
+                  styles[`grid${collectionCount}`] || styles.grid4
+                }`}
+              >
+                {collectionProducts.map((product, index) => (
+                  <ProductCard key={product.id} product={product} index={index} preview={preview} />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      ) : null}
+
+      <section className={styles.editorial}>
+        <div className={styles.container}>
+          <div className={styles.editorialGrid}>
+            <div className={styles.editorialCopy}>
+              <span className={styles.eyebrow}>La selección</span>
+              <h2 className={styles.editorialTitle}>
+                Pocas piezas.
+                <span>Las correctas.</span>
+              </h2>
+              <p className={styles.editorialText}>
+                No llenamos la tienda de todo. Elegimos denim, básicos y calzado
+                que combinan entre sí y aguantan el uso diario.
+              </p>
+
+              {displayCategories.length > 0 && (
+                <ul className={styles.editorialList}>
+                  {displayCategories.slice(0, 3).map((category, index) => (
+                    <li key={category.id}>
+                      <span>{String(index + 1).padStart(2, '0')}</span>
+                      {category.name}
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <Link to={catalogHref} className={styles.textLink}>
+                Conocer la colección <ArrowRight size={14} />
+              </Link>
+            </div>
+
+            <div className={styles.editorialVisualWrap}>
+              {!mainEditorialImage && !smallEditorialImage ? (
+                <div className={styles.brandPanel}>
+                  <span className={styles.brandBoardTop}>Elite Store Men&apos;s</span>
+                  <img src={menMark} alt="" className={styles.brandPanelMark} />
+                  <div className={styles.brandBoardFoot}>
+                    <span>Drop 001</span>
+                    <span>Est. 2026</span>
+                  </div>
+                </div>
+              ) : (
+                <div className={styles.editorialVisual}>
+                  {mainEditorialImage ? (
+                    <figure className={styles.collageMain}>
+                      <img src={mainEditorialImage} alt="" loading="lazy" decoding="async" />
+                      <figcaption className={styles.collageCaption}>
+                        <span>Drop 001</span>
+                        <strong>Selección Men&apos;s</strong>
+                      </figcaption>
+                    </figure>
+                  ) : (
+                    <div className={`${styles.collageMain} ${styles.brandBoard}`}>
+                      <span className={styles.brandBoardTop}>Elite Store Men&apos;s</span>
+                      <img src={menMark} alt="" className={styles.brandBoardMark} />
+                      <div className={styles.brandBoardFoot}>
+                        <span>Drop 001</span>
+                        <span>Est. 2026</span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className={styles.collageSide}>
+                    {smallEditorialImage ? (
+                      <>
+                        <figure className={styles.collageSmall}>
+                          <img src={smallEditorialImage} alt="" loading="lazy" decoding="async" />
+                        </figure>
+                        <div className={styles.brandTile}>
+                          <span className={styles.brandTileIndex} aria-hidden="true">01</span>
+                          <div className={styles.brandTileMeta}>
+                            <span>Selección curada</span>
+                            <strong>Drop 001</strong>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <div className={`${styles.brandTile} ${styles.brandTileTall}`}>
+                        <span className={styles.brandTileIndex} aria-hidden="true">01</span>
+                        <div className={styles.brandTileMeta}>
+                          <span>Elite Store Men&apos;s</span>
+                          <strong>Drop 001</strong>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <div>
-            <span className={styles.sectionEyebrow}>Selección Men&apos;s</span>
-            <h2 className={styles.sectionTitle}>Lo que estás buscando</h2>
-          </div>
-          <Link to={catalogHref} className={styles.sectionLink}>
-            Ver catálogo <ArrowRight size={15} />
-          </Link>
-        </div>
-
-        {loading && !preview ? (
-          <div className={styles.productsGrid}>
-            {[1, 2, 3, 4].map((item) => (
-              <div key={item} className={`skeleton ${styles.productSkeleton}`} />
-            ))}
-          </div>
-        ) : (
-          <div className={styles.productsGrid}>
-            {featuredProducts.map((product, index) => (
-              <ProductCard key={product.id} product={product} index={index} preview={preview} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className={styles.benefits}>
-        <div className={styles.benefit}>
-          <Truck size={22} />
-          <div>
-            <strong>Entrega coordinada</strong>
-            <span>Te acompañamos con el envío y la entrega.</span>
+      <section className={styles.services}>
+        <div className={styles.container}>
+          <div className={styles.servicesGrid}>
+            <div className={styles.service}>
+              <Truck size={20} className={styles.serviceIcon} />
+              <div>
+                <strong>Envío coordinado</strong>
+                <span>Te acompañamos hasta la entrega.</span>
+              </div>
+            </div>
+            <a
+              className={styles.service}
+              href={`https://wa.me/${WHATSAPP_NUMBER}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MessageCircle size={20} className={styles.serviceIcon} />
+              <div>
+                <strong>Asesoría por WhatsApp</strong>
+                <span>Resolvemos tallas y disponibilidad.</span>
+              </div>
+            </a>
+            <div className={styles.service}>
+              <ShieldCheck size={20} className={styles.serviceIcon} />
+              <div>
+                <strong>Compra segura</strong>
+                <span>Pedido confirmado antes de despachar.</span>
+              </div>
+            </div>
           </div>
         </div>
-        <div className={styles.benefit}>
-          <BadgeCheck size={22} />
-          <div>
-            <strong>Selección cuidada</strong>
-            <span>Piezas pensadas para combinar entre sí.</span>
-          </div>
-        </div>
-        <div className={styles.benefit}>
-          <RotateCcw size={22} />
-          <div>
-            <strong>Compra sin complicaciones</strong>
-            <span>Te ayudamos por WhatsApp si tienes dudas.</span>
-          </div>
-        </div>
-      </section>
-
-      <section className={styles.ctaBand}>
-        <span className={styles.ctaEyebrow}>ELITE STORE MEN&apos;S</span>
-        <h2>Viste tu propio ritmo.</h2>
-        <p>Explora la colección completa y encuentra tus próximos básicos.</p>
-        <Link to={catalogHref} className={styles.ctaBtn}>
-          Entrar al catálogo <ArrowRight size={16} />
-        </Link>
       </section>
     </main>
   )

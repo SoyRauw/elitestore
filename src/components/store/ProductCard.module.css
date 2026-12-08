@@ -171,6 +171,35 @@
   padding-top: var(--space-2);
 }
 
+.sizeLine {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-width: 0;
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.sizeLineLabel {
+  flex: 0 0 auto;
+  color: var(--color-dark-soft);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sizeLineValue {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-dark);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .modelBtn {
   width: 32px;
   height: 32px;
@@ -481,8 +510,9 @@
 
 /* === MEN'S THEME === */
 .card.men {
-  background: #11141c;
+  background: #0f1218;
   border-color: rgba(192, 192, 192, 0.14);
+  border-radius: 0.7rem;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
@@ -491,7 +521,7 @@
 }
 
 .men .imageWrap {
-  background: linear-gradient(135deg, #0b0b0f, #1e3a8a);
+  background: #0d1016;
 }
 
 .men .imageSkeleton {
@@ -544,7 +574,7 @@
 }
 
 .men .price {
-  color: #c0c0c0;
+  color: #f5f7fa;
   font-family: var(--font-body);
   font-weight: 800;
 }
@@ -558,8 +588,14 @@
 }
 
 .men .addBtn {
-  background: linear-gradient(135deg, #2563eb, #1e3a8a);
-  color: white;
+  background: #f5f7fa;
+  color: #0b0b0f;
+  font-weight: 700;
+}
+
+.men .addBtn:hover:not(:disabled) {
+  background: #2563eb;
+  color: #fff;
 }
 
 .men .featuredBadge {
@@ -568,8 +604,16 @@
 }
 
 .men .discountBadge {
-  background: #c0c0c0;
-  color: #0b0b0f;
+  background: #2563eb;
+  color: #fff;
+}
+
+.men .sizeLineLabel {
+  color: #7c8798;
+}
+
+.men .sizeLineValue {
+  color: #c0c0c0;
 }
 
 .men .outOfStockBadge {

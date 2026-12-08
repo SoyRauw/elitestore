@@ -68,6 +68,8 @@ function ProductCard({ product, index = 0, fromCatalog = false, preview = false 
 
   const visibleModels = models.slice(0, 4)
   const remainingModels = models.length - visibleModels.length
+  const modelSizes = selectedModel?.sizes || []
+  const showMenSizes = isMen && models.length === 1 && modelSizes.length > 0
 
   const catalogState = fromCatalog
     ? { fromCatalog: true, catalogUrl: `${location.pathname}${location.search}` }
@@ -150,7 +152,17 @@ function ProductCard({ product, index = 0, fromCatalog = false, preview = false 
         </h3>
         {product.description && <p className={styles.description}>{product.description}</p>}
 
-        {models.length > 0 && (
+        {showMenSizes ? (
+          <div className={styles.sizeLine}>
+            <span className={styles.sizeLineLabel}>
+              {modelSizes.length === 1 ? 'Talla' : 'Tallas'}
+            </span>
+            <span className={styles.sizeLineValue}>
+              {modelSizes.slice(0, 6).join(' · ')}
+              {modelSizes.length > 6 ? ` +${modelSizes.length - 6}` : ''}
+            </span>
+          </div>
+        ) : models.length > 0 ? (
           <div className={styles.models}>
             {visibleModels.map((model) => {
               const isActive = selectedModel?.key === model.key
@@ -187,7 +199,7 @@ function ProductCard({ product, index = 0, fromCatalog = false, preview = false 
               </button>
             )}
           </div>
-        )}
+        ) : null}
 
         <div className={styles.footer}>
           <span className={`${styles.price} ${discountPercentage > 0 ? styles.priceDiscounted : ''}`}>
