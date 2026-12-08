@@ -131,10 +131,10 @@ export default function AdminMovements() {
                         {m.movement_type}
                       </span>
                       <span
-                        className={`badge ${m.store_id === 'usa' ? 'badge-warning' : m.store_id === 'mixed' ? 'badge-info' : 'badge-primary'}`}
+                        className={`badge ${m.store_id === 'usa' ? 'badge-warning' : m.store_id === 'men' ? 'badge-info' : m.store_id === 'mixed' ? 'badge-info' : 'badge-primary'}`}
                         style={{ marginLeft: '0.35rem' }}
                       >
-                        {m.store_id === 'usa' ? 'USA' : m.store_id === 'mixed' ? 'Mixta' : 'Elite'}
+                        {m.store_id === 'usa' ? 'USA' : m.store_id === 'men' ? 'Men' : m.store_id === 'mixed' ? 'Mixta' : 'Elite'}
                       </span>
                     </td>
                     <td data-label="Cliente">{m.customer_name || 'Sin nombre'}</td>

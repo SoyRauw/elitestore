@@ -21,7 +21,7 @@ export default function ProductDetailPage() {
   const storefront = useStorefront()
   const location = useLocation()
   const navigate = useNavigate()
-  const pageClass = `${styles.page} ${storefront.id === 'usa' ? styles.usa : ''}`
+  const pageClass = `${styles.page} ${storefront.id === 'usa' ? styles.usa : ''} ${storefront.theme === 'men' ? styles.men : ''}`
   const { product, loading, error } = useProduct(id, storefront.id)
   const { discountFor } = useDayDiscounts()
   const addItem = useCartStore((s) => s.addItem)

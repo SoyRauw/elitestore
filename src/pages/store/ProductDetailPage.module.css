@@ -532,6 +532,140 @@
   color: #5b6475;
 }
 
+/* === MEN'S THEME === */
+.page.men {
+  background: #07070b;
+}
+
+.men .layout {
+  border-color: rgba(192, 192, 192, 0.12);
+  background: #0b0b0f;
+}
+
+.men .galleryCol {
+  background: linear-gradient(135deg, #0b0b0f 0%, #1e3a8a 100%);
+}
+
+.men .breadcrumbLink {
+  color: #93c5fd;
+}
+
+.men .breadcrumbLink:hover {
+  color: #c0c0c0;
+}
+
+.men .breadcrumbCurrent {
+  color: #a7b0c0;
+}
+
+.men .navBtn {
+  border-color: rgba(192, 192, 192, 0.2);
+  background: rgba(7, 7, 11, 0.55);
+  color: #f5f7fa;
+}
+
+.men .navBtn:hover {
+  background: #2563eb;
+  color: white;
+}
+
+.men .thumb:hover {
+  border-color: rgba(37, 99, 235, 0.5);
+}
+
+.men .thumbActive {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
+}
+
+.men .category {
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.12);
+}
+
+.men .divider {
+  background: linear-gradient(to right, rgba(37, 99, 235, 0.4), transparent);
+}
+
+.men .productName {
+  font-family: var(--font-body);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #f5f7fa;
+}
+
+.men .price {
+  font-family: var(--font-body);
+  font-weight: 800;
+  color: #c0c0c0;
+}
+
+.men .modelBtn {
+  border-color: rgba(192, 192, 192, 0.2);
+  background: #151a24;
+}
+
+.men .modelBtnActive {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.men .sizeBtn {
+  border-color: rgba(192, 192, 192, 0.25);
+  color: #f5f7fa;
+  background: #151a24;
+}
+
+.men .sizeBtn:hover {
+  border-color: #2563eb;
+  color: #93c5fd;
+}
+
+.men .sizeBtnActive {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+}
+
+.men .addBtn {
+  background: linear-gradient(135deg, #2563eb, #1e3a8a);
+}
+
+.men .backLink {
+  background: linear-gradient(135deg, #2563eb, #1e3a8a);
+}
+
+.men .mainImgWrap {
+  background: #11141c;
+}
+
+.men .sectionLabel {
+  color: #c0c0c0;
+}
+
+.men .detailsFooter {
+  border-top-color: rgba(192, 192, 192, 0.12);
+}
+
+.men .notFound h2 {
+  color: #f5f7fa;
+  font-family: var(--font-body);
+  font-weight: 800;
+}
+
+.men .notFound p {
+  color: #a7b0c0;
+}
+
+.men .oldPrice {
+  color: #7c8798;
+}
+
+.men .discountBadge {
+  background: #c0c0c0;
+  color: #0b0b0f;
+}
+
 /* === DETAILS FOOTER === */
 .detailsFooter {
   margin-top: auto;

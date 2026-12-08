@@ -12,12 +12,16 @@ import { usePageMeta } from '../../lib/seo'
 import styles from './Catalog.module.css'
 
 const PRODUCTS_PER_PAGE = 24
+const ELITE_STORES = ['elite', 'usa']
 
 export default function Catalog() {
   const storefront = useStorefront()
   const location = useLocation()
   const navigationType = useNavigationType()
   const [searchParams, setSearchParams] = useSearchParams()
+  const isElite = storefront.id === 'elite'
+  const isUsa = storefront.id === 'usa'
+  const isMen = storefront.theme === 'men'
 
   usePageMeta({
     title: storefront.catalogSeoTitle,
@@ -45,6 +49,9 @@ export default function Catalog() {
   const [sortBy, setSortBy] = useState(() => searchParams.get('sort') || 'newest')
   const [minPrice, setMinPrice] = useState(() => searchParams.get('min') || '')
   const [maxPrice, setMaxPrice] = useState(() => searchParams.get('max') || '')
+  const [section, setSection] = useState(() => (
+    isUsa ? (searchParams.get('section') || 'todo') : 'todo'
+  ))
   const [visibleCount, setVisibleCount] = useState(() => {
     const saved = shouldRestoreOnMount ? initialSavedState : null
     return Number(saved?.visibleCount) > 0 ? Number(saved.visibleCount) : PRODUCTS_PER_PAGE
@@ -60,8 +67,15 @@ export default function Catalog() {
   )
   const canPersistScrollRef = useRef(false)
 
-  const { categories } = useCategories(storefront.id)
-  const { products, loading } = useProducts({ storeId: storefront.id })
+  const { categories } = useCategories(storefront.id, { includeUsaClothing: isElite })
+  const { products, loading } = useProducts({
+    storeIds: isElite ? ELITE_STORES : null,
+    storeId: storefront.id,
+  })
+  const hasCatalogSections = useMemo(
+    () => categories.some((category) => category.catalog_section),
+    [categories]
+  )
 
   // Mantiene los filtros en la URL para que "atrás" reconstruya la misma lista.
   useEffect(() => {
@@ -72,11 +86,12 @@ export default function Catalog() {
     if (sortBy !== 'newest') params.set('sort', sortBy)
     if (minPrice) params.set('min', minPrice)
     if (maxPrice) params.set('max', maxPrice)
+    if (isUsa && hasCatalogSections && section !== 'todo') params.set('section', section)
     const next = params.toString()
     if (next === lastSyncedSearchRef.current) return
     lastSyncedSearchRef.current = next
     setSearchParams(params, { replace: true })
-  }, [selectedCategory, selectedSize, debouncedSearch, sortBy, minPrice, maxPrice, setSearchParams])
+  }, [selectedCategory, selectedSize, debouncedSearch, sortBy, minPrice, maxPrice, isUsa, hasCatalogSections, section, setSearchParams])
 
   // Si la URL cambia por un link externo o por atrás/adelante, rehidrata filtros.
   useEffect(() => {
@@ -91,7 +106,8 @@ export default function Catalog() {
     setSortBy(searchParams.get('sort') || 'newest')
     setMinPrice(searchParams.get('min') || '')
     setMaxPrice(searchParams.get('max') || '')
-  }, [searchParams])
+    setSection(isUsa ? (searchParams.get('section') || 'todo') : 'todo')
+  }, [searchParams, isUsa])
 
   const sentinelRef = useRef(null)
 
@@ -101,8 +117,14 @@ export default function Catalog() {
   }, [searchQuery])
 
   const availableProducts = useMemo(
-    () => products.filter((product) => getVariantModels(product).length > 0),
-    [products]
+    () => products.filter((product) => {
+      if (getVariantModels(product).length === 0) return false
+      if (isElite && product.store_id === 'usa') {
+        return product.categories?.catalog_section === 'ropa'
+      }
+      return true
+    }),
+    [products, isElite]
   )
 
   const categoryIdsWithProducts = useMemo(
@@ -111,9 +133,15 @@ export default function Catalog() {
   )
 
   const visibleCategories = useMemo(() => {
-    if (storefront.id !== 'usa') return categories
-    return categories.filter((category) => categoryIdsWithProducts.has(category.id))
-  }, [categories, categoryIdsWithProducts, storefront.id])
+    let list = categories
+    if (storefront.id === 'usa' || storefront.id === 'men') {
+      list = list.filter((category) => categoryIdsWithProducts.has(category.id))
+    }
+    if (isUsa && hasCatalogSections && section !== 'todo') {
+      list = list.filter((category) => category.catalog_section === section)
+    }
+    return list
+  }, [categories, categoryIdsWithProducts, storefront.id, isUsa, hasCatalogSections, section])
 
   const sizesByCategory = useMemo(() => {
     const disabled = new Set(
@@ -160,6 +188,10 @@ export default function Catalog() {
 
   const filtered = useMemo(() => {
     let list = [...availableProducts]
+
+    if (isUsa && hasCatalogSections && section !== 'todo') {
+      list = list.filter((product) => product.categories?.catalog_section === section)
+    }
 
     if (selectedCategory) {
       list = list.filter((product) => product.category_id === selectedCategory)
@@ -223,6 +255,9 @@ export default function Catalog() {
     return list
   }, [
     availableProducts,
+    isUsa,
+    hasCatalogSections,
+    section,
     selectedCategory,
     selectedSize,
     debouncedSearch,
@@ -237,7 +272,7 @@ export default function Catalog() {
       return
     }
     setVisibleCount(PRODUCTS_PER_PAGE)
-  }, [selectedCategory, selectedSize, debouncedSearch, minPrice, maxPrice, sortBy])
+  }, [selectedCategory, selectedSize, debouncedSearch, minPrice, maxPrice, sortBy, section])
 
   // Guarda cuántos productos están visibles y la posición del scroll para
   // restaurarlos cuando el usuario vuelve del detalle.
@@ -315,6 +350,18 @@ export default function Catalog() {
     setMinPrice('')
     setMaxPrice('')
     setSearchQuery('')
+    if (isUsa) setSection('todo')
+  }
+
+  const changeSection = (next) => {
+    setSection(next)
+    if (next !== 'todo' && selectedCategory) {
+      const category = categories.find((item) => item.id === selectedCategory)
+      if (category?.catalog_section !== next) {
+        setSelectedCategory('')
+        setSelectedSize('')
+      }
+    }
   }
 
   const applyFilters = (draft) => {
@@ -332,7 +379,7 @@ export default function Catalog() {
   const hasMore = visibleCount < filtered.length
 
   return (
-    <main className={`${styles.page} ${storefront.id === 'usa' ? styles.usa : ''}`}>
+    <main className={`${styles.page} ${storefront.id === 'usa' ? styles.usa : ''} ${isMen ? styles.men : ''}`}>
       <div className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>{storefront.catalogTitle}</h1>
         <p className={styles.pageSubtitle}>{storefront.catalogSubtitle}</p>
@@ -341,12 +388,39 @@ export default function Catalog() {
       <DayDiscountsBanner />
 
       <div className={styles.filters}>
+        {isUsa && hasCatalogSections && (
+          <div className={styles.sectionTabs} role="tablist" aria-label="Filtrar por sección">
+            {[
+              { id: 'todo', label: 'Todo' },
+              { id: 'ropa', label: 'Ropa' },
+              { id: 'productos', label: 'Productos' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={section === item.id}
+                className={`${styles.sectionTab} ${section === item.id ? styles.sectionTabActive : ''}`}
+                onClick={() => changeSection(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className={styles.topBar}>
           <div className={styles.searchWrap}>
             <Search size={16} className={styles.searchIcon} />
             <input
               className={`input ${styles.searchInput}`}
-              placeholder={storefront.id === 'usa' ? 'Buscar en USA Super Store...' : 'Buscar por nombre, SKU o variante...'}
+              placeholder={
+                storefront.id === 'usa'
+                  ? 'Buscar en USA Super Store...'
+                  : isMen
+                    ? "Buscar en Men's..."
+                    : 'Buscar por nombre, SKU o variante...'
+              }
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               id="catalog-search"
@@ -434,7 +508,7 @@ export default function Catalog() {
         onClose={() => setFiltersOpen(false)}
         categories={visibleCategories}
         sizesByCategory={sizesByCategory}
-        theme={storefront.id === 'usa' ? 'usa' : 'women'}
+        theme={storefront.id === 'usa' ? 'usa' : isMen ? 'men' : 'women'}
         value={{
           category: selectedCategory,
           size: selectedSize,

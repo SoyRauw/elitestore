@@ -121,3 +121,39 @@
   --input-focus-ring: rgba(185, 28, 28, 0.15);
   --skeleton-mid: #F7FAFF;
 }
+
+/* ============================================
+   ELITE STORE MEN'S — Theme tokens
+   Negro, azul y plateado.
+   ============================================ */
+.men-theme {
+  --color-primary:       #2563EB;
+  --color-primary-dark:  #1E3A8A;
+  --color-primary-light: #93C5FD;
+  --color-secondary:     #C0C0C0;
+  --color-gold:          #C0C0C0;
+  --color-gold-light:    #E5E7EB;
+  --color-cream:         #07070B;
+  --color-cream-dark:    #0B0B0F;
+  --color-dark:          #F5F7FA;
+  --color-dark-soft:     #A7B0C0;
+  --color-white:         #11141C;
+
+  --font-display: 'Inter', system-ui, sans-serif;
+
+  --gradient-primary: linear-gradient(135deg, #2563EB 0%, #1E3A8A 100%);
+  --gradient-gold: linear-gradient(135deg, #C0C0C0 0%, #8A94A6 100%);
+  --gradient-pink-soft: linear-gradient(135deg, #151A28 0%, #0B0B0F 100%);
+  --gradient-card: linear-gradient(180deg, rgba(7, 7, 11, 0) 0%, rgba(37, 99, 235, 0.12) 100%);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 8px 32px rgba(37, 99, 235, 0.18);
+  --shadow-xl: 0 16px 48px rgba(37, 99, 235, 0.25);
+
+  --glass-bg: rgba(9, 11, 18, 0.72);
+  --glass-border: rgba(192, 192, 192, 0.18);
+  --input-placeholder: #7C8798;
+  --input-focus-ring: rgba(37, 99, 235, 0.25);
+  --skeleton-mid: #1A2030;
+}

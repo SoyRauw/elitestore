@@ -272,3 +272,91 @@
     box-shadow: 0 -20px 50px rgba(20, 33, 61, 0.22);
   }
 }
+
+/* === MEN'S THEME === */
+.overlay.men {
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.panel.men {
+  background: #0b0b0f;
+  box-shadow: -20px 0 50px rgba(0, 0, 0, 0.5);
+}
+
+.panel.men .header,
+.panel.men .footer {
+  background: #11141c;
+  border-color: rgba(192, 192, 192, 0.12);
+}
+
+.panel.men .header {
+  border-bottom-color: rgba(192, 192, 192, 0.12);
+}
+
+.panel.men .footer {
+  border-top-color: rgba(192, 192, 192, 0.12);
+}
+
+.panel.men .closeBtn {
+  border-color: rgba(192, 192, 192, 0.25);
+  background: #151a24;
+  color: #f5f7fa;
+}
+
+.panel.men .closeBtn:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.panel.men .header h2,
+.panel.men .section h3 {
+  color: #f5f7fa;
+  font-family: var(--font-body);
+}
+
+.panel.men .section {
+  border-bottom-color: rgba(192, 192, 192, 0.1);
+}
+
+.panel.men .chip {
+  border-color: rgba(192, 192, 192, 0.22);
+  color: #a7b0c0;
+}
+
+.panel.men .chip:hover {
+  border-color: #2563eb;
+  color: #93c5fd;
+}
+
+.panel.men .chipActive {
+  background: linear-gradient(135deg, #2563eb, #1e3a8a);
+  color: white;
+}
+
+.panel.men .input,
+.panel.men .select {
+  border-color: rgba(192, 192, 192, 0.2);
+  color: #f5f7fa;
+  background: #151a24;
+}
+
+.panel.men .input:focus,
+.panel.men .select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+.panel.men .priceRow,
+.panel.men .hint {
+  color: #a7b0c0;
+}
+
+.panel.men :global(.btn-primary) {
+  background: linear-gradient(135deg, #2563eb, #1e3a8a);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.panel.men :global(.btn-ghost):hover {
+  background: #1a2233;
+}

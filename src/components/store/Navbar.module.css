@@ -281,3 +281,84 @@
   border-bottom: 1px solid rgba(185, 28, 28, 0.12);
   box-shadow: 0 6px 22px rgba(20, 33, 61, 0.06);
 }
+
+/* === MEN'S THEME === */
+.navbar.men {
+  background: rgba(7, 7, 11, 0.84);
+  border-bottom: 1px solid rgba(192, 192, 192, 0.12);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(14px);
+}
+
+.navbar.men.scrolled {
+  background: rgba(7, 7, 11, 0.97);
+  border-bottom-color: rgba(37, 99, 235, 0.3);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+}
+
+.navbar.men.menuOpenState {
+  background: #0b0b0f;
+  border-bottom-color: rgba(37, 99, 235, 0.3);
+}
+
+.men .navTitle {
+  color: #f5f7fa;
+}
+
+.men .navLink {
+  color: #a7b0c0;
+}
+
+.men .navLink:hover,
+.men .navLink.active {
+  color: #93c5fd;
+}
+
+.men .navLink::after {
+  background: #2563eb;
+}
+
+.men .cartBtn {
+  background: rgba(17, 20, 28, 0.92);
+  border-color: rgba(192, 192, 192, 0.2);
+  color: #f5f7fa;
+}
+
+.men .cartBtn:hover {
+  border-color: #2563eb;
+  color: #93c5fd;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.2);
+}
+
+.men .cartBadge {
+  background: linear-gradient(135deg, #2563eb, #1e3a8a);
+  border-color: #0b0b0f;
+}
+
+.men .menuBtn {
+  background: rgba(17, 20, 28, 0.92);
+  border-color: rgba(192, 192, 192, 0.2);
+  color: #f5f7fa;
+}
+
+.men .mobileMenu {
+  background: #0b0b0f;
+  border-top-color: rgba(37, 99, 235, 0.2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.men .mobileNavLink {
+  color: #c0c0c0;
+  border-bottom-color: rgba(192, 192, 192, 0.12);
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.men .mobileNavLink:hover,
+.men .mobileNavLink.active {
+  color: #93c5fd;
+}
+
+.men .logoImg {
+  filter: drop-shadow(0 4px 14px rgba(37, 99, 235, 0.18));
+}

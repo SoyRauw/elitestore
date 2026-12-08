@@ -1472,6 +1472,7 @@ function ProductFormModal({ product, categories, allProducts, defaultStore = 'el
             <select className="input" value={form.store_id} onChange={(e) => handleStoreChange(e.target.value)}>
               <option value="elite">Elite Store</option>
               <option value="usa">USA Super Store</option>
+              <option value="men">Elite Store Men&apos;s</option>
             </select>
           </div>
 

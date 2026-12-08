@@ -14,7 +14,7 @@ const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100
 
 const EAGER_IMAGE_COUNT = 12
 
-function ProductCard({ product, index = 0, fromCatalog = false }) {
+function ProductCard({ product, index = 0, fromCatalog = false, preview = false }) {
   const navigate = useNavigate()
   const location = useLocation()
   const storefront = useStorefront()
@@ -26,9 +26,16 @@ function ProductCard({ product, index = 0, fromCatalog = false }) {
     product.category_id || product.categories?.id,
     product.id
   )
-  const productPath = storefront.productPath
+  const isMen = storefront.theme === 'men'
+  const isCrossStoreUsa = product.store_id === 'usa' && storefront.id !== 'usa'
+  const baseProductPath = storefront.productPath
     ? storefront.productPath(product.id)
     : `/product/${product.id}`
+  const productPath = preview
+    ? null
+    : isCrossStoreUsa
+      ? `/usa/product/${product.id}`
+      : baseProductPath
 
   const [selectedModel, setSelectedModel] = useState(models[0] || null)
   const [imageLoaded, setImageLoaded] = useState(false)
@@ -73,10 +80,12 @@ function ProductCard({ product, index = 0, fromCatalog = false }) {
 
   const handleMoreClick = (event) => {
     event.stopPropagation()
+    if (preview || !productPath) return
     navigate(productPath, { state: catalogState })
   }
 
   const handleCardClick = () => {
+    if (preview || !productPath) return
     navigate(productPath, { state: catalogState })
   }
 
@@ -85,7 +94,7 @@ function ProductCard({ product, index = 0, fromCatalog = false }) {
 
   return (
     <article
-      className={`${styles.card} ${isUsa ? styles.usa : ''}`}
+      className={`${styles.card} ${isUsa ? styles.usa : ''} ${isMen ? styles.men : ''}`}
       onClick={handleCardClick}
     >
       <div className={styles.imageWrap}>
@@ -106,6 +115,8 @@ function ProductCard({ product, index = 0, fromCatalog = false }) {
           </>
         ) : isUsa ? (
           <CategoryArtwork category={product.categories?.name} />
+        ) : isMen ? (
+          <CategoryArtwork category={product.categories?.name} variant="men" />
         ) : (
           <div className={styles.placeholder}>
             <ShoppingBag size={32} />
@@ -124,11 +135,18 @@ function ProductCard({ product, index = 0, fromCatalog = false }) {
       </div>
 
       <div className={styles.body}>
-        <span className={styles.category}>{product.categories?.name}</span>
+        <span className={styles.category}>
+          {product.categories?.name}
+          {isCrossStoreUsa && <span className={styles.usaTag}>USA</span>}
+        </span>
         <h3 className={styles.name}>
-          <Link to={productPath} state={catalogState} onClick={(event) => event.stopPropagation()}>
-            {product.name}
-          </Link>
+          {preview ? (
+            <span>{product.name}</span>
+          ) : (
+            <Link to={productPath} state={catalogState} onClick={(event) => event.stopPropagation()}>
+              {product.name}
+            </Link>
+          )}
         </h3>
         {product.description && <p className={styles.description}>{product.description}</p>}
 
@@ -182,13 +200,15 @@ function ProductCard({ product, index = 0, fromCatalog = false }) {
             type="button"
             className={styles.addBtn}
             onClick={(event) => { event.stopPropagation(); handleCardClick() }}
-            disabled={isOutOfStock}
+            disabled={isOutOfStock || preview}
           >
-            {isOutOfStock ? (
+            {preview ? (
+              'Vista previa'
+            ) : isOutOfStock ? (
               'Agotado'
             ) : (
               <>
-                <ShoppingBag size={14} /> {isUsa ? 'Ver producto' : 'Elegir talla'}
+                <ShoppingBag size={14} /> {isMen || isUsa ? 'Ver producto' : 'Elegir talla'}
               </>
             )}
           </button>

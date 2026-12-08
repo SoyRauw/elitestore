@@ -5,11 +5,11 @@ import { useState, useEffect } from 'react'
 // ni campos que no se muestran. El detalle sigue usando useProduct con *.
 const CARD_SELECT = `
   id, name, price, store_id, created_at, featured, images, category_id,
-  categories(id, name, size_label, size_options, sizes_enabled),
+  categories(*),
   product_variants(id, sku, color, variant_name, size, price, stock, image, active, created_at)
 `
 
-export const useProducts = ({ category_id, featured, limit, storeId = 'elite' } = {}) => {
+export const useProducts = ({ category_id, featured, limit, storeId = 'elite', storeIds = null } = {}) => {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -22,8 +22,13 @@ export const useProducts = ({ category_id, featured, limit, storeId = 'elite' } 
           .from('products')
           .select(CARD_SELECT)
           .eq('active', true)
-          .eq('store_id', storeId)
           .order('created_at', { ascending: false })
+
+        if (storeIds?.length) {
+          query = query.in('store_id', storeIds)
+        } else {
+          query = query.eq('store_id', storeId)
+        }
 
         if (category_id) query = query.eq('category_id', category_id)
         if (featured) query = query.eq('featured', true)
@@ -39,7 +44,7 @@ export const useProducts = ({ category_id, featured, limit, storeId = 'elite' } 
       }
     }
     fetch()
-  }, [category_id, featured, limit, storeId])
+  }, [category_id, featured, limit, storeId, storeIds])
 
   return { products, loading, error }
 }
@@ -78,22 +83,34 @@ export const useProduct = (id, storeId = 'elite') => {
   return { product, loading, error }
 }
 
-export const useCategories = (storeId = 'elite') => {
+export const useCategories = (storeId = 'elite', { includeUsaClothing = false } = {}) => {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const fetch = async () => {
-      const { data } = await supabase
+      let query = supabase
         .from('categories')
         .select('*')
-        .in('store_id', [storeId, 'both'])
-        .order('name')
-      setCategories(data || [])
+
+      if (includeUsaClothing) {
+        query = query.in('store_id', [storeId, 'both', 'usa'])
+      } else {
+        query = query.in('store_id', [storeId, 'both'])
+      }
+
+      const { data } = await query.order('name')
+      const list = includeUsaClothing
+        ? (data || []).filter((category) => (
+            category.store_id !== 'usa' || category.catalog_section === 'ropa'
+          ))
+        : (data || [])
+
+      setCategories(list)
       setLoading(false)
     }
     fetch()
-  }, [storeId])
+  }, [storeId, includeUsaClothing])
 
   return { categories, loading }
 }

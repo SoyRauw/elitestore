@@ -600,3 +600,137 @@
   color: var(--color-dark-soft);
   font-size: var(--text-sm);
 }
+
+/* === USA / MEN SECTION TABS === */
+.sectionTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.sectionTab {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(196, 120, 138, 0.25);
+  background: var(--color-white);
+  color: var(--color-dark-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sectionTab:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.sectionTabActive {
+  border-color: transparent;
+  background: var(--gradient-primary);
+  color: white;
+}
+
+.usa .sectionTab {
+  border-color: rgba(185, 28, 28, 0.22);
+  color: #14213d;
+}
+
+.usa .sectionTab:hover {
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+
+.usa .sectionTabActive {
+  border-color: transparent;
+  background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+  color: white;
+}
+
+/* === MEN'S THEME === */
+.page.men {
+  background: #07070b;
+}
+
+.men .pageTitle {
+  color: #f5f7fa;
+  font-family: var(--font-body);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+}
+
+.men .pageSubtitle {
+  color: #a7b0c0;
+}
+
+.men .filterBtn {
+  background: #11141c;
+  border-color: rgba(192, 192, 192, 0.2);
+  color: #f5f7fa;
+}
+
+.men .filterBtn:hover {
+  border-color: #2563eb;
+  color: #93c5fd;
+}
+
+.men .filterCount {
+  background: #2563eb;
+}
+
+.men .activeChip {
+  border-color: rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.12);
+  color: #93c5fd;
+}
+
+.men .clearAll {
+  color: #a7b0c0;
+}
+
+.men .searchIcon {
+  color: #93c5fd;
+}
+
+.men .searchInput {
+  background: #11141c;
+  border-color: rgba(192, 192, 192, 0.18);
+  color: #f5f7fa;
+}
+
+.men .searchInput::placeholder {
+  color: #7c8798;
+}
+
+.men .searchInput:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+.men .resultsCount {
+  color: #a7b0c0;
+}
+
+.men .empty p {
+  color: #f5f7fa;
+}
+
+.men .empty span {
+  color: #a7b0c0;
+}
+
+.men .emptyIcon {
+  color: #c0c0c0;
+}
+
+.men .emptyCta {
+  background: linear-gradient(135deg, #2563eb, #1e3a8a);
+}
+
+.men .sentinel {
+  color: #a7b0c0;
+}
+
+.men .skeletonCard {
+  background: #151a28;
+}

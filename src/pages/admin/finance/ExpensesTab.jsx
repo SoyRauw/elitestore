@@ -323,6 +323,7 @@ export default function ExpensesTab() {
                   <select className={styles.select} value={form.store_id} onChange={(e) => setForm({ ...form, store_id: e.target.value })}>
                     <option value="elite">Elite Store</option>
                     <option value="usa">USA Super Store</option>
+                    <option value="men">Elite Store Men&apos;s</option>
                   </select>
                 </div>
                 <div className={styles.field}>

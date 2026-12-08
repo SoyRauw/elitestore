@@ -8,6 +8,7 @@ export const STORES = [
   { id: 'all', label: 'Todas las tiendas', short: 'Todas' },
   { id: 'elite', label: 'Elite Store', short: 'Elite' },
   { id: 'usa', label: 'USA Super Store', short: 'USA' },
+  { id: 'men', label: "Elite Store Men's", short: 'Men' },
 ]
 
 export function StoreProvider({ children }) {

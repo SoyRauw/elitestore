@@ -32,6 +32,15 @@
   color: #b91c1c;
 }
 
+.banner.men {
+  border-color: rgba(37, 99, 235, 0.3);
+  background: linear-gradient(135deg, #11141c 0%, #1e3a8a 100%);
+}
+
+.men .label {
+  color: #93c5fd;
+}
+
 @media (max-width: 640px) {
   .banner {
     max-width: calc(100% - 1.5rem);

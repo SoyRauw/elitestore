@@ -478,3 +478,118 @@
 .usa .priceDiscounted {
   color: #b91c1c;
 }
+
+/* === MEN'S THEME === */
+.card.men {
+  background: #11141c;
+  border-color: rgba(192, 192, 192, 0.14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.card.men:hover {
+  box-shadow: 0 18px 40px rgba(37, 99, 235, 0.22);
+}
+
+.men .imageWrap {
+  background: linear-gradient(135deg, #0b0b0f, #1e3a8a);
+}
+
+.men .imageSkeleton {
+  background: linear-gradient(100deg, #151a28 25%, #1e2740 50%, #151a28 75%);
+  background-size: 220% 100%;
+}
+
+.men .category {
+  color: #93c5fd;
+  letter-spacing: 0.08em;
+}
+
+.men .name,
+.men .name span {
+  color: #f5f7fa;
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+.men .description,
+.men .modelLabel {
+  color: #a7b0c0;
+}
+
+.men .modelBtn {
+  border-color: rgba(192, 192, 192, 0.2);
+  background: #151a24;
+}
+
+.men .modelBtn:hover,
+.men .modelBtnActive {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+
+.men .moreBtn {
+  border-color: rgba(192, 192, 192, 0.3);
+  background: rgba(37, 99, 235, 0.08);
+  color: #c0c0c0;
+}
+
+.men .moreBtn:hover {
+  border-color: #2563eb;
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.14);
+}
+
+.men .footer {
+  border-top-color: rgba(192, 192, 192, 0.12);
+}
+
+.men .price {
+  color: #c0c0c0;
+  font-family: var(--font-body);
+  font-weight: 800;
+}
+
+.men .priceDiscounted {
+  color: #93c5fd;
+}
+
+.men .oldPrice {
+  color: #7c8798;
+}
+
+.men .addBtn {
+  background: linear-gradient(135deg, #2563eb, #1e3a8a);
+  color: white;
+}
+
+.men .featuredBadge {
+  background: linear-gradient(135deg, #c0c0c0, #8a94a6);
+  color: #0b0b0f;
+}
+
+.men .discountBadge {
+  background: #c0c0c0;
+  color: #0b0b0f;
+}
+
+.men .outOfStockBadge {
+  background: #1e3a8a;
+}
+
+.men .viewOverlay {
+  background: rgba(7, 7, 11, 0.55);
+}
+
+.usaTag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.35rem;
+  padding: 1px 5px;
+  border-radius: var(--radius-full);
+  background: #b91c1c;
+  color: white;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  vertical-align: middle;
+}

@@ -18,6 +18,7 @@ export default function AdminCategories() {
   const [showForm, setShowForm] = useState(false)
   const [editCategory, setEditCategory] = useState(null)
   const [storeId, setStoreId] = useState('elite')
+  const [catalogSection, setCatalogSection] = useState('ropa')
   const [name, setName] = useState('')
   const [prefix, setPrefix] = useState('')
   const [sizeMode, setSizeMode] = useState('list')
@@ -39,6 +40,7 @@ export default function AdminCategories() {
   const handleNew = () => {
     setEditCategory(null)
     setStoreId(store === 'all' ? 'both' : store)
+    setCatalogSection('ropa')
     setName('')
     setPrefix('')
     setSizeMode('list')
@@ -50,6 +52,7 @@ export default function AdminCategories() {
   const handleEdit = (cat) => {
     setEditCategory(cat)
     setStoreId(cat.store_id || 'elite')
+    setCatalogSection(cat.catalog_section || 'ropa')
     setName(cat.name)
     setPrefix(cat.prefix || '')
     const options = cat.size_options || []
@@ -93,10 +96,11 @@ export default function AdminCategories() {
       (v) => V.unique(v, 'El prefijo', otherCategories.map(c => c.prefix)),
     ])
     errs.sizeLabel = sizeMode !== 'none' ? V.required(sizeLabel, 'La etiqueta de medida') : ''
+    errs.catalog_section = V.oneOf(catalogSection, 'La sección', ['ropa', 'productos'])
     if (sizeMode === 'list' && options.length === 0) errs.sizeOptions = 'Debe agregar al menos una medida'
     Object.keys(errs).forEach(k => { if (!errs[k]) delete errs[k] })
     return errs
-  }, [name, prefix, sizeLabel, options, sizeMode, otherCategories])
+  }, [name, prefix, sizeLabel, options, sizeMode, otherCategories, catalogSection])
 
   const hasErrors = useMemo(() => Object.keys(validationErrors).length > 0, [validationErrors])
 
@@ -117,6 +121,7 @@ export default function AdminCategories() {
       size_options: sizeMode === 'list' ? options : (sizeMode === 'none' ? preservedOptions : []),
       sizes_enabled: sizeMode !== 'none',
       store_id: storeId,
+      catalog_section: catalogSection,
     }
 
     setSaving(true)
@@ -132,6 +137,7 @@ export default function AdminCategories() {
       setShowForm(false)
       setEditCategory(null)
       setStoreId(store === 'all' ? 'both' : store)
+      setCatalogSection('ropa')
       setName('')
       setPrefix('')
       setSizeMode('list')
@@ -193,9 +199,12 @@ export default function AdminCategories() {
                         className={`badge ${c.store_id === 'usa' ? 'badge-warning' : c.store_id === 'both' ? 'badge-info' : 'badge-primary'}`}
                         style={{ marginLeft: '0.4rem', verticalAlign: 'middle' }}
                       >
-                        {c.store_id === 'usa' ? 'USA' : c.store_id === 'both' ? 'Ambas' : 'Elite'}
+                        {c.store_id === 'usa' ? 'USA' : c.store_id === 'men' ? 'Men' : c.store_id === 'both' ? 'Ambas' : 'Elite'}
                       </span>
                     )}
+                    <span className="badge badge-secondary" style={{ marginLeft: '0.35rem', verticalAlign: 'middle' }}>
+                      {c.catalog_section === 'productos' ? 'Productos' : 'Ropa'}
+                    </span>
                   </td>
                   <td><span className="badge badge-primary">{c.prefix || '—'}</span></td>
                   <td>{c.sizes_enabled === false ? 'No aplica' : (c.size_label || 'Talla')}</td>
@@ -239,8 +248,19 @@ export default function AdminCategories() {
                 <select className="input" value={storeId} onChange={e => setStoreId(e.target.value)}>
                   <option value="elite">Elite Store</option>
                   <option value="usa">USA Super Store</option>
+                  <option value="men">Elite Store Men&apos;s</option>
                   <option value="both">Ambas tiendas</option>
                 </select>
+              </div>
+              <div>
+                <label className="label">Sección del catálogo</label>
+                <select className="input" value={catalogSection} onChange={e => setCatalogSection(e.target.value)}>
+                  <option value="ropa">Ropa</option>
+                  <option value="productos">Productos</option>
+                </select>
+                <span className="label" style={{ display: 'block', marginTop: '0.3rem', fontWeight: 400 }}>
+                  Se usa para los filtros Ropa / Productos de USA.
+                </span>
               </div>
               <div>
                 <label className="label">Nombre de Categoría</label>

@@ -9,7 +9,7 @@ import { DayDiscountsProvider } from './context/DayDiscountsContext'
 import Navbar from './components/store/Navbar'
 import Home from './pages/store/Home'
 import StorePortal from './pages/store/StorePortal'
-import MenComingSoon from './pages/store/MenComingSoon'
+import MenStoreGate from './pages/store/MenStoreGate'
 import Footer from './components/store/Footer'
 
 import ScrollToTop from './components/store/ScrollToTop'
@@ -18,6 +18,8 @@ const Catalog = lazy(() => import('./pages/store/Catalog'))
 const ProductDetailPage = lazy(() => import('./pages/store/ProductDetailPage'))
 const Nosotros = lazy(() => import('./pages/store/Nosotros'))
 const UsaHome = lazy(() => import('./pages/store/UsaHome'))
+const MenHome = lazy(() => import('./pages/store/MenHome'))
+const MenPreview = lazy(() => import('./pages/store/MenPreview'))
 
 /* Admin Components — lazy loaded to keep public bundle small */
 import AdminLogin from './pages/admin/AdminLogin'
@@ -134,11 +136,37 @@ function App() {
               </Suspense>
             }
           />
+          <Route path="/men" element={<MenStoreGate />}>
+            <Route
+              index
+              element={
+                <Suspense fallback={<StoreLoading />}>
+                  <MenHome />
+                </Suspense>
+              }
+            />
+            <Route
+              path="catalog"
+              element={
+                <Suspense fallback={<StoreLoading />}>
+                  <Catalog />
+                </Suspense>
+              }
+            />
+            <Route
+              path="product/:id"
+              element={
+                <Suspense fallback={<StoreLoading />}>
+                  <ProductDetailPage />
+                </Suspense>
+              }
+            />
+          </Route>
           <Route
-            path="/men"
+            path="/men/preview"
             element={
               <Suspense fallback={<StoreLoading />}>
-                <MenComingSoon />
+                <MenPreview />
               </Suspense>
             }
           />

@@ -131,3 +131,36 @@
   border-top-color: rgba(242, 193, 78, 0.16);
   color: rgba(255, 248, 238, 0.55);
 }
+
+/* === MEN'S THEME === */
+.footer.men {
+  background: #0b0b0f;
+  border-top-color: rgba(192, 192, 192, 0.14);
+  color: #a7b0c0;
+}
+
+.footer.men .logoText {
+  color: #f5f7fa;
+  font-family: var(--font-body);
+  font-weight: 800;
+}
+
+.footer.men .col h4 {
+  color: #c0c0c0;
+}
+
+.footer.men .nav a,
+.footer.men .socialLinks a {
+  color: #a7b0c0;
+}
+
+.footer.men .nav a:hover,
+.footer.men .socialLinks a:hover {
+  color: #93c5fd;
+}
+
+.footer.men .bottom {
+  background: #07070b;
+  border-top-color: rgba(192, 192, 192, 0.12);
+  color: #7c8798;
+}

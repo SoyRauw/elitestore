@@ -91,17 +91,23 @@ export const STOREFRONTS = {
     shortName: 'Men',
     navTitle: "Elite Store Men's",
     homePath: '/men',
-    catalogPath: null,
-    productPath: null,
-    catalogTitle: null,
-    catalogSubtitle: null,
-    catalogSeoTitle: null,
-    catalogSeoDescription: null,
+    catalogPath: '/men/catalog',
+    productPath: (id) => `/men/product/${id}`,
+    catalogTitle: 'Colección Men',
+    catalogSubtitle: 'Estilo masculino, sin esfuerzo',
+    catalogSeoTitle: "Catálogo Men's | Elite Store",
+    catalogSeoDescription:
+      "Explora la colección masculina de Elite Store: franelas, camisas, jeans, pantalones, shorts, chaquetas y calzado para hombre.",
     footerTitle: "Elite Store Men's",
-    footerDescription: 'Explora tu estilo. Muy pronto.',
-    navLinks: [],
+    footerDescription: 'Estilo masculino, básicos y tendencias para todos los días.',
+    navLinks: [
+      { to: '/men', label: 'Inicio' },
+      { to: '/men/catalog', label: 'Catálogo' },
+      { to: '/', label: 'Tiendas' },
+    ],
     footerLinks: [
       { to: '/men', label: 'Inicio' },
+      { to: '/men/catalog', label: 'Catálogo' },
       { to: '/', label: 'Tiendas' },
     ],
     logo: menLogoLight,
@@ -113,8 +119,32 @@ export const STOREFRONTS = {
     instagramHandle: '@elitestoremens',
     tiktok: null,
     tiktokHandle: null,
-    accent: '#3B6FE0',
+    accent: '#2563EB',
   },
+}
+
+// Vista previa temporal del diseño de Men's. No se enlaza desde el portal.
+STOREFRONTS.menPreview = {
+  ...STOREFRONTS.men,
+  id: 'menPreview',
+  homePath: '/men/preview',
+  catalogPath: '/men/preview',
+  productPath: () => '/men/preview',
+  catalogTitle: 'Vista previa Men',
+  catalogSubtitle: 'Diseño de muestra',
+  catalogSeoTitle: "Vista previa | Elite Store Men's",
+  catalogSeoDescription: 'Vista previa del diseño de Elite Store Men\'s.',
+  footerDescription: 'Vista previa de diseño. Los productos son de muestra.',
+  navLinks: [
+    { to: '/men/preview', label: 'Inicio' },
+    { to: '/men/preview', label: 'Catálogo' },
+    { to: '/', label: 'Tiendas' },
+  ],
+  footerLinks: [
+    { to: '/men/preview', label: 'Inicio' },
+    { to: '/men/preview', label: 'Catálogo' },
+    { to: '/', label: 'Tiendas' },
+  ],
 }
 
 export const PORTAL_STORES = [
@@ -128,7 +158,7 @@ export const PORTAL_STORES = [
   {
     ...STOREFRONTS.men,
     portalLabel: 'MEN',
-    portalTagline: 'Explora tu estilo',
+    portalTagline: 'Estilo masculino, sin esfuerzo',
     portalCta: 'Ver más',
     portalLogo: STOREFRONTS.men.markLight,
     portalBadge: 'PRÓXIMAMENTE',

@@ -7,6 +7,7 @@ import CartDrawer from '../../components/store/CartDrawer'
 import { useCartStore } from '../../store/cartStore'
 import { usePageMeta } from '../../lib/seo'
 import { PORTAL_STORES } from '../../lib/storefronts'
+import { useMenStoreStatus } from '../../hooks/useMenStoreStatus'
 import fondoImg from '../../assets/fondo.webp'
 import menMarkLight from '../../assets/portal/men-mark-light.png'
 import usaLogo from '../../assets/portal/usa-logo.webp'
@@ -22,6 +23,17 @@ const GLASS_BLUR = {
 export default function StorePortal() {
   const [cartOpen, setCartOpen] = useState(false)
   const count = useCartStore((s) => s.items.reduce((sum, item) => sum + item.quantity, 0))
+  const menStatus = useMenStoreStatus()
+
+  const portalStores = PORTAL_STORES.map((store) => (
+    store.id === 'men'
+      ? {
+          ...store,
+          portalBadge: menStatus.hasProducts ? null : 'PRÓXIMAMENTE',
+          portalCta: menStatus.hasProducts ? 'Entrar' : 'Ver más',
+        }
+      : store
+  ))
 
   usePageMeta({
     title: "Elite Store | Women, Men's y USA Super Store",
@@ -45,7 +57,7 @@ export default function StorePortal() {
       />
 
       <section className={styles.cards} aria-label="Tiendas de Elite Store">
-        {PORTAL_STORES.map((store) => (
+        {portalStores.map((store) => (
           <Link
             key={store.id}
             to={store.homePath}
