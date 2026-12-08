@@ -41,17 +41,29 @@ export const AuthProvider = ({ children }) => {
   }
 
   useEffect(() => {
+    let active = true
+
+    const applySession = async (session, showLoading) => {
+      if (!active) return
+      if (showLoading) setLoading(true)
+      setUser(session?.user ?? null)
+      await loadProfile(session?.user?.id)
+      if (active) setLoading(false)
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      loadProfile(session?.user?.id).finally(() => setLoading(false))
+      applySession(session, true)
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-      loadProfile(session?.user?.id)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      const showLoading = event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION'
+      applySession(session, showLoading)
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
   }, [])
 
   const signIn = async (email, password) => {
