@@ -40,6 +40,7 @@ const AdminApartados = lazy(() => import('./pages/admin/AdminApartados'))
 const AdminGiftCards = lazy(() => import('./pages/admin/AdminGiftCards'))
 const AdminGifts = lazy(() => import('./pages/admin/AdminGifts'))
 const AdminFinance = lazy(() => import('./pages/admin/AdminFinance'))
+const AdminSupply = lazy(() => import('./pages/admin/AdminSupply'))
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'))
 
 const ADMIN_ONLY_ROUTES = [
@@ -48,6 +49,7 @@ const ADMIN_ONLY_ROUTES = [
   '/admin/products',
   '/admin/reports',
   '/admin/finance',
+  '/admin/abastecimiento',
   '/admin/users',
   '/admin/gifts',
 ]
@@ -207,6 +209,7 @@ function App() {
           <Route path="/admin/giftcards" element={<AdminGiftCards />} />
           <Route path="/admin/gifts" element={<AdminGifts />} />
           <Route path="/admin/finance" element={<AdminFinance />} />
+          <Route path="/admin/abastecimiento" element={<AdminSupply />} />
           <Route path="/admin/pos" element={<AdminPOS />} />
           <Route path="/admin/cash" element={<AdminCash />} />
           <Route path="/admin/reports" element={<AdminReports />} />

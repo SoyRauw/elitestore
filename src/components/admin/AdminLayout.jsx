@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ShoppingBag, BarChart2, FolderTree, Package, Tag, LogOut, Menu, X, Store, Banknote, Users, Gift, FileText, Shield, RotateCcw, Bookmark, CreditCard, Wallet, HeartHandshake } from 'lucide-react'
+import { ShoppingBag, BarChart2, FolderTree, Package, Tag, LogOut, Menu, X, Store, Banknote, Users, Gift, FileText, Shield, RotateCcw, Bookmark, CreditCard, Wallet, HeartHandshake, Boxes } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useStore } from '../../context/StoreContext'
 import { usePageMeta } from '../../lib/seo'
@@ -78,6 +78,9 @@ export default function AdminLayout({ children }) {
           )}
           {isAdmin && (
             <Link onClick={() => setMenuOpen(false)} to="/admin/finance" className={`${styles.navItem} ${location.pathname==='/admin/finance'?styles.navActive:''}`}><Wallet size={18} /> Finanzas</Link>
+          )}
+          {isAdmin && (
+            <Link onClick={() => setMenuOpen(false)} to="/admin/abastecimiento" className={`${styles.navItem} ${location.pathname.startsWith('/admin/abastecimiento')?styles.navActive:''}`}><Boxes size={18} /> Abastecimiento USA</Link>
           )}
           {storeScope === 'all' && (
             <>
