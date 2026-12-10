@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+﻿import { useState, useEffect, useMemo, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { useSearchParams, useLocation, useNavigationType } from 'react-router-dom'
 import { ShoppingBag, Search, SlidersHorizontal, X } from 'lucide-react'
@@ -12,14 +12,13 @@ import { usePageMeta } from '../../lib/seo'
 import styles from './Catalog.module.css'
 
 const PRODUCTS_PER_PAGE = 24
-const ELITE_STORES = ['elite', 'usa']
+const MEN_STORES = ['men', 'usa']
 
 export default function Catalog() {
   const storefront = useStorefront()
   const location = useLocation()
   const navigationType = useNavigationType()
   const [searchParams, setSearchParams] = useSearchParams()
-  const isElite = storefront.id === 'elite'
   const isUsa = storefront.id === 'usa'
   const isMen = storefront.theme === 'men'
 
@@ -67,9 +66,9 @@ export default function Catalog() {
   )
   const canPersistScrollRef = useRef(false)
 
-  const { categories } = useCategories(storefront.id, { includeUsaClothing: isElite })
+  const { categories } = useCategories(storefront.id, { includeUsaClothing: isMen })
   const { products, loading } = useProducts({
-    storeIds: isElite ? ELITE_STORES : null,
+    storeIds: isMen ? MEN_STORES : null,
     storeId: storefront.id,
   })
   const hasCatalogSections = useMemo(
@@ -77,7 +76,7 @@ export default function Catalog() {
     [categories]
   )
 
-  // Mantiene los filtros en la URL para que "atrás" reconstruya la misma lista.
+  // Mantiene los filtros en la URL para que "atrÃ¡s" reconstruya la misma lista.
   useEffect(() => {
     const params = new URLSearchParams()
     if (selectedCategory) params.set('category', selectedCategory)
@@ -93,7 +92,7 @@ export default function Catalog() {
     setSearchParams(params, { replace: true })
   }, [selectedCategory, selectedSize, debouncedSearch, sortBy, minPrice, maxPrice, isUsa, hasCatalogSections, section, setSearchParams])
 
-  // Si la URL cambia por un link externo o por atrás/adelante, rehidrata filtros.
+  // Si la URL cambia por un link externo o por atrÃ¡s/adelante, rehidrata filtros.
   useEffect(() => {
     const incoming = searchParams.toString()
     if (incoming === lastSyncedSearchRef.current) return
@@ -119,12 +118,12 @@ export default function Catalog() {
   const availableProducts = useMemo(
     () => products.filter((product) => {
       if (getVariantModels(product).length === 0) return false
-      if (isElite && product.store_id === 'usa') {
+      if (isMen && product.store_id === 'usa') {
         return product.categories?.catalog_section === 'ropa'
       }
       return true
     }),
-    [products, isElite]
+    [products, isMen]
   )
 
   const categoryIdsWithProducts = useMemo(
@@ -274,7 +273,7 @@ export default function Catalog() {
     setVisibleCount(PRODUCTS_PER_PAGE)
   }, [selectedCategory, selectedSize, debouncedSearch, minPrice, maxPrice, sortBy, section])
 
-  // Guarda cuántos productos están visibles y la posición del scroll para
+  // Guarda cuÃ¡ntos productos estÃ¡n visibles y la posiciÃ³n del scroll para
   // restaurarlos cuando el usuario vuelve del detalle.
   useEffect(() => {
     const saved = { ...(savedStateRef.current || {}), visibleCount }
@@ -389,7 +388,7 @@ export default function Catalog() {
 
       <div className={styles.filters}>
         {isUsa && hasCatalogSections && (
-          <div className={styles.sectionTabs} role="tablist" aria-label="Filtrar por sección">
+          <div className={styles.sectionTabs} role="tablist" aria-label="Filtrar por secciÃ³n">
             {[
               { id: 'todo', label: 'Todo' },
               { id: 'ropa', label: 'Ropa' },
@@ -445,7 +444,7 @@ export default function Catalog() {
                 className={styles.activeChip}
                 onClick={() => { setSelectedCategory(''); setSelectedSize('') }}
               >
-                {categoryName || 'Categoría'} <X size={12} />
+                {categoryName || 'CategorÃ­a'} <X size={12} />
               </button>
             )}
             {selectedSize && (
@@ -459,7 +458,7 @@ export default function Catalog() {
                 className={styles.activeChip}
                 onClick={() => { setMinPrice(''); setMaxPrice('') }}
               >
-                ${minPrice || '0'} – ${maxPrice || '∞'} <X size={12} />
+                ${minPrice || '0'} â€“ ${maxPrice || 'âˆž'} <X size={12} />
               </button>
             )}
             <button type="button" className={styles.clearAll} onClick={clearFilters}>
@@ -497,7 +496,7 @@ export default function Catalog() {
           </div>
           {hasMore && (
             <div ref={sentinelRef} className={styles.sentinel}>
-              <span>Cargando más productos...</span>
+              <span>Cargando mÃ¡s productos...</span>
             </div>
           )}
         </>
@@ -521,3 +520,4 @@ export default function Catalog() {
     </main>
   )
 }
+
