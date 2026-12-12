@@ -8,6 +8,7 @@ export default function POSTabs({
   activeTabId,
   maxTabs = 8,
   disabled = false,
+  compact = false,
   onSelect,
   onNew,
   onClose,
@@ -21,7 +22,7 @@ export default function POSTabs({
   const atLimit = tabs.length >= maxTabs
 
   return (
-    <div className={styles.bar} role="tablist" aria-label="Ventas abiertas">
+    <div className={`${styles.bar} ${compact ? styles.barCompact : ''}`} role="tablist" aria-label="Ventas abiertas">
       <div className={styles.scroll}>
         {tabs.map((tab) => {
           const active = tab.id === activeTabId
@@ -31,7 +32,7 @@ export default function POSTabs({
           const tooltip = `${title}${idNumber ? ` · ${idNumber}` : ''} · ${count} artículo${count === 1 ? '' : 's'}`
 
           return (
-            <div key={tab.id} className={`${styles.tab} ${active ? styles.tabActive : ''}`}>
+            <div key={tab.id} className={`${styles.tab} ${active ? styles.tabActive : ''} ${compact ? styles.tabCompact : ''}`}>
               <button
                 type="button"
                 role="tab"
@@ -65,13 +66,13 @@ export default function POSTabs({
       </div>
       <button
         type="button"
-        className={styles.newTab}
+        className={`${styles.newTab} ${compact ? styles.newTabCompact : ''}`}
         onClick={onNew}
         disabled={disabled || atLimit}
         title={atLimit ? `Máximo ${maxTabs} ventas abiertas` : 'Nueva venta'}
       >
         <Plus size={14} />
-        <span>Nueva venta</span>
+        <span>{compact ? 'Nueva' : 'Nueva venta'}</span>
       </button>
     </div>
   )

@@ -15,14 +15,28 @@
 .topBar {
   display: flex;
   flex-shrink: 0;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  margin: 0 -1rem 0.65rem;
+  padding: 0.35rem 1rem 0.45rem;
+  border-bottom: 1px solid rgba(196, 120, 138, 0.22);
+  background: #f8f4f2;
+}
+
+.topBarTabs {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
 }
 
 .tabsWarning {
   flex-shrink: 0;
-  margin: -0.25rem 0 0.65rem;
+  margin: -0.2rem 0 0.55rem;
   padding: 0.45rem 0.6rem;
   border: 1px solid #fecaca;
   border-radius: 0.5rem;
@@ -42,41 +56,55 @@
 .sessionBadge {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.8rem;
+  gap: 0.35rem;
+  padding: 0.35rem 0.6rem;
   border-radius: 2rem;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.sessionDot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .topBarRight {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .cashBoxPicker {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.35rem 0.55rem;
+  gap: 0.35rem;
+  max-width: 235px;
+  padding: 0.3rem 0.5rem;
   border: 1px solid rgba(196, 120, 138, 0.25);
   border-radius: 0.55rem;
   background: #fff;
   color: var(--color-dark);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
 }
 
 .cashBoxPicker > span {
+  flex: 0 0 auto;
   color: var(--color-dark-soft);
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .cashBoxPicker select {
+  min-width: 0;
+  max-width: 175px;
   border: none;
   background: transparent;
   color: var(--color-dark);
@@ -86,20 +114,25 @@
 }
 
 .cashBoxPicker strong {
-  font-size: 0.78rem;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ratePill {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.8rem;
+  gap: 0.3rem;
+  padding: 0.35rem 0.6rem;
   border-radius: 2rem;
   border: 1px solid rgba(212, 160, 23, 0.4);
   background: #fffbeb;
   color: #92400e;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -123,14 +156,15 @@
 .ratePillLoading {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.8rem;
+  gap: 0.3rem;
+  padding: 0.35rem 0.6rem;
   border-radius: 2rem;
   border: 1px dashed rgba(212, 160, 23, 0.4);
   background: #fffbeb;
   color: #92400e;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .sessionOpen {
@@ -145,7 +179,7 @@
 
 .barcodeRow {
   flex-shrink: 0;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
 }
 
 .barcodeInput {
@@ -294,6 +328,25 @@
 }
 
 @media (max-width: 1024px) {
+  .topBar {
+    position: static;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    border-bottom: none;
+    background: transparent;
+  }
+
+  .topBarRight {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .cashBoxPicker {
+    max-width: none;
+  }
+
   .layout {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;

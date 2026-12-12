@@ -31,7 +31,7 @@ import {
   fetchActiveDayDiscounts,
   localISODate,
 } from '../../lib/dayDiscounts'
-import { Lock, CheckCircle, Printer, MessageCircle, X, LockOpen, ArrowDownUp, Loader2 } from 'lucide-react'
+import { Lock, CheckCircle, Printer, MessageCircle, X, ArrowDownUp, Loader2 } from 'lucide-react'
 import styles from './AdminPOS.module.css'
 
 const PAYMENT_METHODS = {
@@ -1510,6 +1510,16 @@ export default function AdminPOS() {
     window.open(`https://wa.me/${completedSale.customer?.phone || '584226594559'}?text=${encoded}`, '_blank')
   }
 
+  const tabsBarProps = {
+    tabs,
+    activeTabId,
+    maxTabs: MAX_POS_TABS,
+    disabled: submitting,
+    onSelect: switchToTab,
+    onNew: addTab,
+    onClose: requestCloseTab,
+  }
+
   if (sessionLoading) {
     return (
       <AdminLayout>
@@ -1526,7 +1536,13 @@ export default function AdminPOS() {
     <AdminLayout>
       <div className={`${styles.page} ${isDesktop ? styles.pageWorkspace : ''}`}>
         <div className={styles.topBar}>
-          <h1 className={styles.pageTitle}>Punto de Venta</h1>
+          {isDesktop && session ? (
+            <div className={styles.topBarTabs}>
+              <POSTabs compact {...tabsBarProps} />
+            </div>
+          ) : (
+            <h1 className={styles.pageTitle}>Punto de Venta</h1>
+          )}
           <div className={styles.topBarRight}>
             <div className={styles.cashBoxPicker}>
               <span>Caja</span>
@@ -1548,22 +1564,27 @@ export default function AdminPOS() {
                 title="Tasa euro — clic para actualizar"
               >
                 {session.exchange_rate ? (
-                  <><ArrowDownUp size={13} /> Tasa Euro: {formatRate(session.exchange_rate)} Bs/$</>
+                  <><ArrowDownUp size={13} /> {formatRate(session.exchange_rate)} Bs/$</>
                 ) : (
-                  <>Sin tasa — clic para actualizar</>
+                  <>Sin tasa — actualizar</>
                 )}
               </button>
             )}
             {session && rateLoading && (
               <span className={`${styles.ratePill} ${styles.ratePillLoading}`}>
-                <Loader2 size={13} className={styles.spin} /> Buscando tasa...
+                <Loader2 size={13} className={styles.spin} /> Buscando...
               </span>
             )}
-            <div className={`${styles.sessionBadge} ${session ? styles.sessionOpen : styles.sessionClosed}`}>
-              {session ? <><LockOpen size={14} /> {cashBoxLabel(cashBox)} abierta</> : <><Lock size={14} /> {cashBoxLabel(cashBox)} cerrada</>}
+            <div
+              className={`${styles.sessionBadge} ${session ? styles.sessionOpen : styles.sessionClosed}`}
+              title={session ? `${cashBoxLabel(cashBox)} abierta` : `${cashBoxLabel(cashBox)} cerrada`}
+            >
+              <span className={styles.sessionDot} />
+              {session ? 'Abierta' : 'Cerrada'}
             </div>
           </div>
         </div>
+        {tabsWarning && <div className={styles.tabsWarning}>{tabsWarning}</div>}
 
         {!session ? (
           <div className={styles.noSession}>
@@ -1573,16 +1594,7 @@ export default function AdminPOS() {
           </div>
         ) : (
           <>
-          <POSTabs
-            tabs={tabs}
-            activeTabId={activeTabId}
-            maxTabs={MAX_POS_TABS}
-            disabled={submitting}
-            onSelect={switchToTab}
-            onNew={addTab}
-            onClose={requestCloseTab}
-          />
-          {tabsWarning && <div className={styles.tabsWarning}>{tabsWarning}</div>}
+          {!isDesktop && <POSTabs {...tabsBarProps} />}
           <div className={styles.barcodeRow}>
             <form
               onSubmit={(e) => {

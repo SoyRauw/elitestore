@@ -173,6 +173,57 @@
   opacity: 0.5;
 }
 
+.barCompact {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border-bottom: none;
+  background: transparent;
+}
+
+.barCompact .scroll {
+  align-items: center;
+  padding-bottom: 0;
+  scrollbar-width: none;
+}
+
+.barCompact .scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.barCompact .tab {
+  height: 32px;
+  min-width: 105px;
+  max-width: 180px;
+  border: 1px solid rgba(196, 120, 138, 0.28);
+  border-radius: 0.5rem;
+}
+
+.barCompact .tabActive {
+  top: 0;
+  border-color: rgba(196, 120, 138, 0.55);
+  box-shadow: 0 1px 4px rgba(30, 20, 24, 0.06);
+}
+
+.barCompact .tabMain {
+  padding: 0.28rem 0.2rem 0.28rem 0.5rem;
+}
+
+.barCompact .tabIcon {
+  display: none;
+}
+
+.barCompact .newTab {
+  height: 30px;
+  margin-bottom: 0;
+  padding: 0 0.55rem;
+  font-size: 0.7rem;
+}
+
 @media (max-width: 767px) {
   .bar {
     position: static;
