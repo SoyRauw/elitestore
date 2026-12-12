@@ -26,8 +26,8 @@
 .editBtn { width:32px; height:32px; border-radius:var(--radius-sm); border:1px solid rgba(196,120,138,0.3); color:var(--color-primary); display:flex; align-items:center; justify-content:center; }
 .deleteBtn { width:32px; height:32px; border-radius:var(--radius-sm); border:1px solid rgba(239,68,68,0.3); color:#dc2626; display:flex; align-items:center; justify-content:center; }
 
-.overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:var(--z-modal); padding:var(--space-5); }
-.formModal { background:white; padding:var(--space-6); border-radius:var(--radius-xl); width:100%; max-width:400px; }
+.overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:var(--z-modal); padding:clamp(0.75rem, 2vh, 1.25rem); overflow-y:auto; }
+.formModal { background:white; padding:var(--space-6); border-radius:var(--radius-xl); width:100%; max-width:400px; max-height:calc(100dvh - 2rem); overflow-y:auto; overscroll-behavior:contain; }
 .formModal h3 { font-family:var(--font-display); font-size:var(--text-xl); color:var(--color-dark); }
 
 .inputError {

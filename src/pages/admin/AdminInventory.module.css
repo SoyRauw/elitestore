@@ -480,7 +480,7 @@
 
 .lightboxImg {
   max-width: 90vw;
-  max-height: 90vh;
+  max-height: calc(100dvh - 2rem);
   border-radius: 0.75rem;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
 }

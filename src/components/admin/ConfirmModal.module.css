@@ -7,7 +7,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: clamp(0.75rem, 2vh, 1.25rem);
+  overflow-y: auto;
 }
 
 .modal {
@@ -15,6 +16,9 @@
   border-radius: 1rem;
   width: 100%;
   max-width: 420px;
+  max-height: calc(100dvh - 2rem);
+  display: flex;
+  flex-direction: column;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
   overflow: hidden;
 }
@@ -23,6 +27,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: 0 0 auto;
   padding: 1.25rem 1.5rem;
   border-bottom: 1px solid rgba(196, 120, 138, 0.12);
 }
@@ -61,6 +66,9 @@
 }
 
 .modalBody {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 1.25rem 1.5rem;
   color: var(--color-dark-soft);
   font-size: 0.95rem;
@@ -78,8 +86,16 @@
 .modalActions {
   display: flex;
   justify-content: flex-end;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
   gap: 0.75rem;
   padding: 1rem 1.5rem 1.5rem;
+}
+
+@media (max-width: 480px) {
+  .modalActions > * {
+    flex: 1;
+  }
 }
 
 .summaryList {

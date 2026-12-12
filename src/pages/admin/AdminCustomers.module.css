@@ -213,7 +213,7 @@
   padding: 1.5rem;
   max-width: 500px;
   width: 100%;
-  max-height: 90vh;
+  max-height: calc(100dvh - 2rem);
   overflow-y: auto;
   box-shadow: 0 20px 40px rgba(0,0,0,0.15);
 }

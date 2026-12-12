@@ -15,7 +15,7 @@
   flex-direction: column;
   width: 100%;
   max-width: 960px;
-  max-height: 90vh;
+  max-height: calc(100dvh - 2rem);
   overflow: hidden;
   border-radius: 1rem;
   background: #fff;

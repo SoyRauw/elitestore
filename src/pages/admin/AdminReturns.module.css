@@ -581,7 +581,7 @@
   padding: 1.5rem;
   width: 100%;
   max-width: 480px;
-  max-height: 90vh;
+  max-height: calc(100dvh - 2rem);
   overflow-y: auto;
   box-shadow: var(--shadow-lg);
 }

@@ -6,7 +6,8 @@
   align-items: center;
   justify-content: center;
   z-index: 400;
-  padding: 1rem;
+  padding: clamp(0.75rem, 2vh, 1.25rem);
+  overflow-y: auto;
 }
 
 .modal {
@@ -15,6 +16,9 @@
   padding: 1.25rem;
   width: 100%;
   max-width: 420px;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
 }
 
