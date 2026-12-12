@@ -29,6 +29,7 @@ const emptyForm = {
   password: '',
   role: 'seller',
   store_scope: 'all',
+  cash_box: 'elite',
 }
 
 const ROLE_LABELS = {
@@ -40,6 +41,11 @@ const STORE_LABELS = {
   all: 'Todas las tiendas',
   elite: 'Elite Store',
   usa: 'USA Super Store',
+}
+
+const CASH_BOX_LABELS = {
+  elite: 'Elite Store Women',
+  men: 'Elite Store Men / USA',
 }
 
 export default function AdminUsers() {
@@ -57,7 +63,7 @@ export default function AdminUsers() {
     setLoading(true)
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, username, email, name, role, store_scope, created_at')
+      .select('id, username, email, name, role, store_scope, cash_box, created_at')
       .order('created_at', { ascending: false })
     if (error) console.error('Error cargando usuarios:', error)
     setUsers(data || [])
@@ -87,6 +93,9 @@ export default function AdminUsers() {
     ])
     errs.role = V.oneOf(form.role, 'El rol', ['admin', 'seller'])
     errs.store_scope = V.oneOf(form.store_scope, 'La tienda', ['all', 'elite', 'usa'])
+    if (form.role === 'seller') {
+      errs.cash_box = V.oneOf(form.cash_box, 'La caja', ['elite', 'men'])
+    }
     Object.keys(errs).forEach(k => { if (!errs[k]) delete errs[k] })
     return errs
   }, [form, users])
@@ -130,6 +139,7 @@ export default function AdminUsers() {
             name: username,
             role: form.role,
             store_scope: form.store_scope,
+            cash_box: form.role === 'seller' ? form.cash_box : null,
           },
         },
       })
@@ -147,6 +157,7 @@ export default function AdminUsers() {
           name: username,
           role: form.role,
           store_scope: form.store_scope,
+          cash_box: form.role === 'seller' ? form.cash_box : null,
         }, { onConflict: 'id' })
 
       if (profileError) throw profileError
@@ -207,6 +218,19 @@ export default function AdminUsers() {
     }
   }
 
+  const handleCashBoxChange = async (userId, cashBox) => {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ cash_box: cashBox })
+      .eq('id', userId)
+    if (error) {
+      console.error('Error cambiando caja:', error)
+      alert('No se pudo cambiar la caja del usuario')
+    } else {
+      fetchUsers()
+    }
+  }
+
   return (
     <AdminLayout>
       <div className={styles.page}>
@@ -234,6 +258,7 @@ export default function AdminUsers() {
                     <th>Correo interno</th>
                     <th>Rol</th>
                     <th>Tienda</th>
+                    <th>Caja</th>
                     <th>Creado</th>
                     <th>Acciones</th>
                   </tr>
@@ -270,6 +295,20 @@ export default function AdminUsers() {
                           <option value="elite">Elite</option>
                           <option value="usa">USA</option>
                         </select>
+                      </td>
+                      <td>
+                        {u.role === 'seller' ? (
+                          <select
+                            className={styles.roleSelect}
+                            value={u.cash_box || 'elite'}
+                            onChange={(e) => handleCashBoxChange(u.id, e.target.value)}
+                          >
+                            <option value="elite">Elite Store Women</option>
+                            <option value="men">Men / USA</option>
+                          </select>
+                        ) : (
+                          <span className={styles.muted}>Todas</span>
+                        )}
                       </td>
                       <td>{u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</td>
                       <td>
@@ -325,6 +364,21 @@ export default function AdminUsers() {
                           <option value="elite">Elite</option>
                           <option value="usa">USA</option>
                         </select>
+                      </div>
+                      <div className={styles.mobileCardRow}>
+                        <span>Caja</span>
+                        {u.role === 'seller' ? (
+                          <select
+                            className={styles.roleSelect}
+                            value={u.cash_box || 'elite'}
+                            onChange={(e) => handleCashBoxChange(u.id, e.target.value)}
+                          >
+                            <option value="elite">Elite Store Women</option>
+                            <option value="men">Men / USA</option>
+                          </select>
+                        ) : (
+                          <span>Todas</span>
+                        )}
                       </div>
                     </div>
                   </motion.div>
@@ -402,6 +456,24 @@ export default function AdminUsers() {
                   {validationErrors.store_scope && <span className={styles.fieldError}>{validationErrors.store_scope}</span>}
                 </div>
 
+                <div className={styles.field}>
+                  <label>Caja asignada {form.role === 'seller' ? '*' : ''}</label>
+                  <select
+                    className={`${styles.input} ${validationErrors.cash_box ? styles.inputError : ''}`}
+                    value={form.role === 'seller' ? form.cash_box : ''}
+                    onChange={(e) => setForm({ ...form, cash_box: e.target.value })}
+                    disabled={form.role !== 'seller'}
+                  >
+                    {form.role !== 'seller' && <option value="">Todas las cajas (admin)</option>}
+                    <option value="elite">Elite Store Women</option>
+                    <option value="men">Elite Store Men / USA</option>
+                  </select>
+                  {form.role === 'seller' && (
+                    <span className={styles.fieldHint}>El vendedor solo podrá abrir/cerrar esta caja.</span>
+                  )}
+                  {validationErrors.cash_box && <span className={styles.fieldError}>{validationErrors.cash_box}</span>}
+                </div>
+
                 {error && <p className={styles.formError}>{error}</p>}
 
                 <div className={styles.formActions}>
@@ -424,6 +496,7 @@ export default function AdminUsers() {
                   <li><span className={styles.summaryLabel}>Usuario</span><span className={styles.summaryValue}>{form.username.trim().toLowerCase() || '—'}</span></li>
                   <li><span className={styles.summaryLabel}>Rol</span><span className={styles.summaryValue}>{ROLE_LABELS[form.role] || '—'}</span></li>
                   <li><span className={styles.summaryLabel}>Tienda</span><span className={styles.summaryValue}>{STORE_LABELS[form.store_scope] || '—'}</span></li>
+                  <li><span className={styles.summaryLabel}>Caja</span><span className={styles.summaryValue}>{form.role === 'seller' ? (CASH_BOX_LABELS[form.cash_box] || '—') : 'Todas las cajas'}</span></li>
                   <li><span className={styles.summaryLabel}>Correo interno</span><span className={styles.summaryValue}>{form.username.trim() ? `${form.username.trim().toLowerCase()}@${INTERNAL_EMAIL_DOMAIN}` : '—'}</span></li>
                 </ul>
               </ConfirmModal>

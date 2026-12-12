@@ -25,9 +25,11 @@ export function drawerFromLedger(rows, { includeCierre = false } = {}) {
       case 'apertura':
       case 'venta':
       case 'ajuste':
+      case 'transferencia_entrada':
         drawer[denom] = (drawer[denom] || 0) + qty
         break
       case 'vuelto':
+      case 'transferencia_salida':
         drawer[denom] = (drawer[denom] || 0) - qty
         break
       case 'cierre':

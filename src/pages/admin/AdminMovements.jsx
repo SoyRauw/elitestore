@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import AdminLayout from '../../components/admin/AdminLayout'
 import ConfirmModal from '../../components/admin/ConfirmModal'
 import { useStore } from '../../context/StoreContext'
+import { cashBoxLabel } from '../../lib/cashBoxes'
 import styles from './AdminMovements.module.css'
 
 const PAYMENT_METHODS = {
@@ -27,6 +28,7 @@ const PAYMENT_METHODS = {
 export default function AdminMovements() {
   const { store } = useStore()
   const [movements, setMovements] = useState([])
+  const [sellerNames, setSellerNames] = useState({})
   const [loading, setLoading] = useState(true)
   const [includeReturns, setIncludeReturns] = useState(false)
   const [returnToRevert, setReturnToRevert] = useState(null)
@@ -37,7 +39,7 @@ export default function AdminMovements() {
     setLoading(true)
     let query = supabase
       .from('movements')
-      .select('*, cash_sessions(opened_at), movement_payments(method, amount), customer_coupons(*, reward_coupons(*))')
+      .select('*, cash_sessions(opened_at, store_id), movement_payments(method, amount), customer_coupons(*, reward_coupons(*))')
       .order('created_at', { ascending: false })
 
     if (!includeReturns) {
@@ -52,7 +54,18 @@ export default function AdminMovements() {
     if (error) {
       console.error('Error cargando movimientos:', error)
     }
-    setMovements(data || [])
+    const rows = data || []
+    setMovements(rows)
+    const userIds = [...new Set(rows.map((row) => row.user_id).filter(Boolean))]
+    if (userIds.length) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, username, name')
+        .in('id', userIds)
+      setSellerNames(Object.fromEntries((profiles || []).map((profile) => [profile.id, profile.username || profile.name])))
+    } else {
+      setSellerNames({})
+    }
     setLoading(false)
   }, [includeReturns, store])
 
@@ -113,6 +126,8 @@ export default function AdminMovements() {
                 <tr>
                   <th>Fecha</th>
                   <th>Tipo</th>
+                  <th>Vendedor</th>
+                  <th>Caja</th>
                   <th>Cliente</th>
                   <th>Método</th>
                   <th>Turno</th>
@@ -137,6 +152,8 @@ export default function AdminMovements() {
                         {m.store_id === 'usa' ? 'USA' : m.store_id === 'men' ? 'Men' : m.store_id === 'mixed' ? 'Mixta' : 'Elite'}
                       </span>
                     </td>
+                    <td data-label="Vendedor">{sellerNames[m.user_id] || '—'}</td>
+                    <td data-label="Caja">{m.cash_sessions?.store_id ? cashBoxLabel(m.cash_sessions.store_id) : '—'}</td>
                     <td data-label="Cliente">{m.customer_name || 'Sin nombre'}</td>
                     <td data-label="Método">
                       {m.movement_payments && m.movement_payments.length > 0 || (parseFloat(m.credit_amount) || 0) > 0 ? (

@@ -31,10 +31,11 @@ import styles from './AdminGiftCards.module.css'
 const EMPTY_BUYER = { id: '', id_number: '', name: '', phone: '' }
 
 export default function AdminGiftCards() {
-  const { user } = useAuth()
+  const { user, cashBox } = useAuth()
   const { store } = useStore()
   const giftStore = store === 'all' ? 'elite' : store
-  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id)
+  const sessionBox = cashBox || (giftStore === 'men' || giftStore === 'usa' ? 'men' : 'elite')
+  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id, sessionBox)
   const sessionId = session?.id
 
   const [view, setView] = useState('nueva') // 'nueva' | 'lista'

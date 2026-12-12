@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
+import { useStore } from '../../context/StoreContext'
 import {
   useCashSession,
   fetchSessionDrawer,
@@ -45,8 +46,10 @@ const METHOD_LABELS = {
 }
 
 export default function AdminApartados() {
-  const { user } = useAuth()
-  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id)
+  const { user, cashBox } = useAuth()
+  const { store } = useStore()
+  const sessionBox = cashBox || (store === 'men' || store === 'usa' ? 'men' : 'elite')
+  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id, sessionBox)
   const sessionId = session?.id || null
 
   const [view, setView] = useState('nuevo') // 'nuevo' | 'lista'

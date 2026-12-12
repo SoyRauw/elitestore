@@ -4,6 +4,7 @@ import { ShoppingBag, BarChart2, FolderTree, Package, Tag, LogOut, Menu, X, Stor
 import { useAuth } from '../../hooks/useAuth'
 import { useStore } from '../../context/StoreContext'
 import { usePageMeta } from '../../lib/seo'
+import CashTransferNotifier from './CashTransferNotifier'
 import styles from './AdminLayout.module.css'
 
 export default function AdminLayout({ children }) {
@@ -105,6 +106,7 @@ export default function AdminLayout({ children }) {
       <main className={styles.main}>
         {children}
       </main>
+      <CashTransferNotifier />
     </div>
   )
 }

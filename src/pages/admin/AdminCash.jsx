@@ -2,10 +2,12 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
-import { useCashSession, getExpectedCashUsdAmount, getExpectedCashBs, getSessionTotalsByMethod, fetchSessionBillLedger, fetchLastCloseBills } from '../../hooks/useCashSession'
+import { useCashSession, getExpectedCashUsdAmount, getExpectedCashBs, getSessionTotalsByMethod, fetchSessionBillLedger, fetchLastCloseBills, fetchSessionDrawer } from '../../hooks/useCashSession'
 import { fetchEuroRate, formatRate } from '../../lib/rate'
-import { BILL_DENOMINATIONS, emptyBillCounts, drawerFromLedger, sumBills, formatBillsList } from '../../lib/bills'
-import { DollarSign, Lock, Unlock, AlertCircle, Loader2, Coins, ArrowDownUp } from 'lucide-react'
+import { BILL_DENOMINATIONS, emptyBillCounts, drawerFromLedger, sumBills, formatBillsList, proposeChange } from '../../lib/bills'
+import { CASH_BOXES, cashBoxLabel } from '../../lib/cashBoxes'
+import { fetchPendingCashTransfers, approveCashTransfer, rejectCashTransfer, transferSourceLabel, transferTargetLabel, canApproveTransfer } from '../../lib/cashTransfers'
+import { DollarSign, Lock, Unlock, AlertCircle, Loader2, Coins, ArrowDownUp, Download, FileSpreadsheet, FileText, ArrowLeftRight } from 'lucide-react'
 import AdminLayout from '../../components/admin/AdminLayout'
 import ConfirmModal from '../../components/admin/ConfirmModal'
 import * as V from '../../lib/validation'
@@ -26,10 +28,19 @@ const PAYMENT_METHODS = {
 }
 
 export default function AdminCash() {
-  const { user } = useAuth()
-  const { session, loading, error, refresh, openSession, closeSession } = useCashSession(user?.id)
+  const { user, cashBox: userCashBox, isAdmin } = useAuth()
+  const [activeBox, setActiveBox] = useState(userCashBox || 'elite')
+  const canOperate = isAdmin || userCashBox === activeBox
+  const { session, loading, error, refresh, openSession, closeSession } = useCashSession(user?.id, activeBox)
   const [history, setHistory] = useState([])
   const [historyLoading, setHistoryLoading] = useState(true)
+  const [boxSnapshots, setBoxSnapshots] = useState({ open: {}, closed: {} })
+  const [pendingTransfers, setPendingTransfers] = useState([])
+  const [selectedTransfer, setSelectedTransfer] = useState(null)
+  const [transferBills, setTransferBills] = useState(emptyBillCounts())
+  const [transferSourceDrawer, setTransferSourceDrawer] = useState(null)
+  const [transferError, setTransferError] = useState('')
+  const [transferSaving, setTransferSaving] = useState(false)
 
   const [exchangeRate, setExchangeRate] = useState('')
   const [openingBills, setOpeningBills] = useState(emptyBillCounts())
@@ -46,6 +57,59 @@ export default function AdminCash() {
   const [rateLoading, setRateLoading] = useState(false)
   const [lastCloseLoading, setLastCloseLoading] = useState(false)
 
+  useEffect(() => {
+    if (!isAdmin && userCashBox && activeBox !== userCashBox) {
+      setActiveBox(userCashBox)
+    }
+  }, [activeBox, isAdmin, userCashBox])
+
+  const fetchBoxSnapshots = useCallback(async () => {
+    const { data } = await supabase
+      .from('cash_sessions')
+      .select('*')
+      .in('store_id', CASH_BOXES.map((box) => box.id))
+      .order('opened_at', { ascending: false })
+      .limit(100)
+    const open = {}
+    const closed = {}
+    for (const item of data || []) {
+      if (item.status === 'open' && !open[item.store_id]) open[item.store_id] = item
+      if (item.status === 'closed' && !closed[item.store_id]) closed[item.store_id] = item
+    }
+    await Promise.all(Object.entries(open).map(async ([storeId, openSession]) => {
+      try {
+        const drawer = await fetchSessionDrawer(openSession.id)
+        open[storeId] = { ...openSession, drawerTotal: sumBills(drawer) }
+      } catch {
+        open[storeId] = { ...openSession, drawerTotal: null }
+      }
+    }))
+    setBoxSnapshots({ open, closed })
+  }, [])
+
+  const fetchPending = useCallback(async () => {
+    try {
+      const list = await fetchPendingCashTransfers()
+      setPendingTransfers(list.filter((request) => (
+        isAdmin
+          || request.from_store_id === userCashBox
+          || request.to_store_id === userCashBox
+      )))
+    } catch (e) {
+      console.error('Error cargando solicitudes de efectivo:', e)
+    }
+  }, [isAdmin, userCashBox])
+
+  useEffect(() => {
+    fetchBoxSnapshots()
+    fetchPending()
+    const interval = setInterval(() => {
+      fetchBoxSnapshots()
+      fetchPending()
+    }, 20000)
+    return () => clearInterval(interval)
+  }, [fetchBoxSnapshots, fetchPending, session?.id])
+
   // Pre-fill the euro rate + suggest carrying over the last close's drawer
   useEffect(() => {
     if (session) return
@@ -53,7 +117,7 @@ export default function AdminCash() {
     const init = async () => {
       setLastCloseLoading(true)
       try {
-        const last = await fetchLastCloseBills()
+        const last = await fetchLastCloseBills(activeBox)
         if (!cancelled && last && Object.values(last.drawer).some((q) => q > 0)) {
           setOpeningBills(last.drawer)
         }
@@ -74,7 +138,7 @@ export default function AdminCash() {
     init()
     fetchInitialRate()
     return () => { cancelled = true }
-  }, [session])
+  }, [session, activeBox])
 
   const fetchHistory = useCallback(async () => {
     setHistoryLoading(true)
@@ -124,7 +188,7 @@ export default function AdminCash() {
 
   const handleCarryOver = () => {
     setLastCloseLoading(true)
-    fetchLastCloseBills()
+    fetchLastCloseBills(activeBox)
       .then((last) => { if (last) setOpeningBills(last.drawer) })
       .finally(() => setLastCloseLoading(false))
   }
@@ -169,10 +233,15 @@ export default function AdminCash() {
   }
 
   const executeOpen = async () => {
+    if (!canOperate) {
+      setFormError('No tienes una caja asignada para abrir.')
+      return
+    }
     setSubmitting(true)
     setFormError('')
     try {
       await openSession(openingTotal, exchangeRate, openingBills)
+      await fetchBoxSnapshots()
     } catch (e) {
       setFormError(e.message)
     } finally {
@@ -197,12 +266,18 @@ export default function AdminCash() {
   }
 
   const executeClose = async () => {
+    if (!canOperate) {
+      setFormError('No tienes una caja asignada para cerrar.')
+      return
+    }
     setSubmitting(true)
     setFormError('')
     try {
       await closeSession(closeBillTotal, closeBs, closeBills || emptyBillCounts())
       setCloseBs('')
       setCloseBills(null)
+      await fetchBoxSnapshots()
+      await fetchHistory()
     } catch (e) {
       setFormError(e.message)
     } finally {
@@ -212,15 +287,176 @@ export default function AdminCash() {
     }
   }
 
+  const openTransfer = async (request) => {
+    setSelectedTransfer(request)
+    setTransferError('')
+    setTransferBills(emptyBillCounts())
+    try {
+      const drawer = await fetchSessionDrawer(request.from_session_id)
+      setTransferSourceDrawer(drawer)
+      const proposal = proposeChange(request.requested_amount, drawer)
+      if (proposal.ok) setTransferBills(proposal.proposal)
+      else setTransferError('La caja de origen no tiene una combinación exacta para ese monto. Ajusta los billetes o rechaza la solicitud.')
+    } catch (e) {
+      setTransferError(e.message)
+    }
+  }
+
+  const transferTotal = sumBills(transferBills)
+
+  const handleApproveTransfer = async () => {
+    if (!selectedTransfer) return
+    setTransferSaving(true)
+    setTransferError('')
+    try {
+      await approveCashTransfer(selectedTransfer.id, transferBills)
+      setSelectedTransfer(null)
+      setTransferBills(emptyBillCounts())
+      await Promise.all([fetchPending(), fetchBoxSnapshots(), fetchHistory(), refresh()])
+    } catch (e) {
+      setTransferError(e.message || 'No se pudo aprobar la solicitud')
+    } finally {
+      setTransferSaving(false)
+    }
+  }
+
+  const handleRejectTransfer = async () => {
+    if (!selectedTransfer) return
+    setTransferSaving(true)
+    setTransferError('')
+    try {
+      await rejectCashTransfer(selectedTransfer.id, 'Rechazada por caja')
+      setSelectedTransfer(null)
+      await fetchPending()
+    } catch (e) {
+      setTransferError(e.message || 'No se pudo rechazar la solicitud')
+    } finally {
+      setTransferSaving(false)
+    }
+  }
+
+  const summaryReady = CASH_BOXES.every((box) => (
+    boxSnapshots.closed[box.id] && !boxSnapshots.open[box.id]
+  ))
+
+  const summaryRows = CASH_BOXES
+    .map((box) => boxSnapshots.closed[box.id])
+    .filter(Boolean)
+    .map((closed) => ({
+      Caja: cashBoxLabel(closed.store_id),
+      Apertura: closed.opened_at ? new Date(closed.opened_at).toLocaleString() : '—',
+      Cierre: closed.closed_at ? new Date(closed.closed_at).toLocaleString() : '—',
+      'Monto inicial': Number(closed.opening_amount || 0),
+      'Esperado $': Number(closed.expected_amount || 0),
+      'Contado $': Number(closed.closing_amount || 0),
+      'Diferencia $': Number(closed.closing_amount || 0) - Number(closed.expected_amount || 0),
+      'Esperado Bs': Number(closed.expected_bs || 0),
+      'Contado Bs': Number(closed.closing_bs || 0),
+      'Diferencia Bs': Number(closed.closing_bs || 0) - Number(closed.expected_bs || 0),
+      Tasa: closed.exchange_rate || null,
+    }))
+
+  const downloadSummaryExcel = async () => {
+    if (!summaryRows.length) return
+    const XLSX = await import('xlsx')
+    const workbook = XLSX.utils.book_new()
+    const sheet = XLSX.utils.json_to_sheet(summaryRows)
+    XLSX.utils.book_append_sheet(workbook, sheet, 'Resumen cajas')
+    XLSX.writeFile(workbook, `resumen-cajas-${new Date().toISOString().slice(0, 10)}.xlsx`)
+  }
+
+  const downloadSummaryPdf = async () => {
+    if (!summaryRows.length) return
+    const [{ jsPDF }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable'),
+    ])
+    const doc = new jsPDF({ orientation: 'landscape' })
+    doc.setFontSize(16)
+    doc.text('Elite Store — Resumen de cajas', 14, 16)
+    doc.setFontSize(9)
+    doc.text(`Generado: ${new Date().toLocaleString()}`, 14, 22)
+    doc.autoTable({
+      startY: 28,
+      head: [Object.keys(summaryRows[0])],
+      body: summaryRows.map((row) => Object.values(row)),
+      styles: { fontSize: 7 },
+      headStyles: { fillColor: [196, 120, 138] },
+    })
+    doc.save(`resumen-cajas-${new Date().toISOString().slice(0, 10)}.pdf`)
+  }
+
   return (
     <AdminLayout>
       <div className={styles.page}>
         <div className={styles.topBar}>
           <div>
             <h1 className={styles.pageTitle}>Control de Caja</h1>
-            <p className={styles.pageSubtitle}>Gestiona apertura y cierre de turno</p>
+            <p className={styles.pageSubtitle}>Gestiona las dos cajas del negocio</p>
           </div>
         </div>
+
+        <div className={styles.cashBoxGrid}>
+          {CASH_BOXES.map((box) => {
+            const openSession = boxSnapshots.open[box.id]
+            const lastClosed = boxSnapshots.closed[box.id]
+            const canOpen = isAdmin || userCashBox === box.id
+            const selected = activeBox === box.id
+            return (
+              <button
+                type="button"
+                key={box.id}
+                className={`${styles.cashBoxCard} ${selected ? styles.cashBoxCardActive : ''} ${canOpen ? '' : styles.cashBoxCardReadonly}`}
+                onClick={() => { if (canOpen) setActiveBox(box.id) }}
+                disabled={!canOpen}
+              >
+                <span className={styles.cashBoxLabel}>{box.label}</span>
+                <span className={`${styles.cashBoxState} ${openSession ? styles.cashBoxStateOpen : styles.cashBoxStateClosed}`}>
+                  {openSession ? 'Abierta' : 'Cerrada'}
+                </span>
+                <span className={styles.cashBoxInfo}>
+                  {openSession
+                    ? `Desde ${new Date(openSession.opened_at).toLocaleString()}`
+                    : lastClosed
+                      ? `Último cierre: ${new Date(lastClosed.closed_at).toLocaleString()}`
+                      : 'Sin turnos registrados'}
+                </span>
+                <span className={styles.cashBoxAmount}>
+                  {openSession
+                    ? `Cajón: $${Number(openSession.drawerTotal ?? openSession.opening_amount ?? 0).toFixed(2)}`
+                    : lastClosed
+                      ? `Contado: $${Number(lastClosed.closing_amount || 0).toFixed(2)}`
+                      : '—'}
+                </span>
+                {!canOpen && <span className={styles.cashBoxHint}>Solo lectura</span>}
+              </button>
+            )
+          })}
+        </div>
+
+        {pendingTransfers.length > 0 && (
+          <div className={styles.card}>
+            <h3 className={styles.cardTitle}><ArrowLeftRight size={18} /> Solicitudes de efectivo pendientes</h3>
+            <div className={styles.transferList}>
+              {pendingTransfers.map((request) => (
+                <div className={styles.transferRow} key={request.id}>
+                  <div>
+                    <strong>{transferTargetLabel(request)}</strong>
+                    <span> solicita ${Number(request.requested_amount).toFixed(2)} a {transferSourceLabel(request)}</span>
+                    <small>{new Date(request.requested_at).toLocaleString()}{request.note ? ` · ${request.note}` : ''}</small>
+                  </div>
+                  {canApproveTransfer(request, { cashBox: userCashBox, isAdmin }) ? (
+                    <button type="button" className="btn btn-primary" onClick={() => openTransfer(request)}>
+                      Revisar
+                    </button>
+                  ) : (
+                    <span className={styles.pendingTag}>Esperando aprobación</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {loading ? (
           <div className={styles.card}><Loader2 className="spin" /> Cargando...</div>
@@ -309,7 +545,7 @@ export default function AdminCash() {
               </div>
 
               <div className={styles.actions}>
-                <button type="submit" className="btn btn-primary" disabled={submitting || hasOpenErrors}>
+                <button type="submit" className="btn btn-primary" disabled={!canOperate || submitting || hasOpenErrors}>
                   {submitting ? 'Abriendo...' : 'Abrir caja'}
                 </button>
               </div>
@@ -450,7 +686,7 @@ export default function AdminCash() {
                 </div>
 
                 <div className={styles.actions}>
-                  <button type="submit" className="btn btn-primary" disabled={submitting || hasCloseErrors}>
+                  <button type="submit" className="btn btn-primary" disabled={!canOperate || submitting || hasCloseErrors}>
                     {submitting ? 'Cerrando...' : 'Cerrar caja'}
                   </button>
                 </div>
@@ -465,14 +701,96 @@ export default function AdminCash() {
           title={confirmType === 'open' ? '¿Abrir caja?' : '¿Cerrar caja?'}
           message={
             confirmType === 'open'
-              ? `Se abrirá la caja con $${openingTotal.toFixed(2)} (${formatBillsList(openingBills) || 'sin billetes'}) y tasa ${formatRate(exchangeRate)} Bs/$.`
-              : `Cierre: $${closeBillTotal.toFixed(2)} contados (${formatDiff(dollarDifference, '$')})` + (closeBs !== '' ? `, Bs ${Math.round(parseFloat(closeBs) || 0).toLocaleString('es-VE')} contados (${formatDiff(bsDifference, 'Bs ')})` : '')
+              ? `Se abrirá la caja ${cashBoxLabel(activeBox)} con $${openingTotal.toFixed(2)} (${formatBillsList(openingBills) || 'sin billetes'}) y tasa ${formatRate(exchangeRate)} Bs/$.`
+              : `Cierre ${cashBoxLabel(activeBox)}: $${closeBillTotal.toFixed(2)} contados (${formatDiff(dollarDifference, '$')})` + (closeBs !== '' ? `, Bs ${Math.round(parseFloat(closeBs) || 0).toLocaleString('es-VE')} contados (${formatDiff(bsDifference, 'Bs ')})` : '')
           }
           onCancel={() => { setConfirmOpen(false); setConfirmType(null) }}
           onConfirm={confirmType === 'open' ? executeOpen : executeClose}
           confirmText="Confirmar"
           disabled={submitting}
         />
+
+        {selectedTransfer && (
+          <div className={styles.transferOverlay} onClick={(event) => { if (event.target === event.currentTarget) setSelectedTransfer(null) }}>
+            <div className={styles.transferModal}>
+              <div className={styles.transferModalHeader}>
+                <div>
+                  <h3>Solicitud de efectivo</h3>
+                  <p>{transferTargetLabel(selectedTransfer)} solicita ${Number(selectedTransfer.requested_amount).toFixed(2)} a {transferSourceLabel(selectedTransfer)}.</p>
+                  {selectedTransfer.note && <small>{selectedTransfer.note}</small>}
+                </div>
+                <button type="button" className="btn btn-ghost" onClick={() => setSelectedTransfer(null)}>Cerrar</button>
+              </div>
+
+              <p className={styles.hint}>Selecciona los billetes que saldrán de {transferSourceLabel(selectedTransfer)}.</p>
+              <div className={styles.billsGrid}>
+                {BILL_DENOMINATIONS.map((denom) => {
+                  const available = transferSourceDrawer?.[denom] || 0
+                  const selected = transferBills[denom] || 0
+                  return (
+                    <div key={denom} className={styles.billTile}>
+                      <div className={styles.billTileMini}>${denom}</div>
+                      <div className={styles.billStepper}>
+                        <button type="button" onClick={() => setTransferBills({ ...transferBills, [denom]: Math.max(0, selected - 1) })}>−</button>
+                        <span>{selected}</span>
+                        <button type="button" disabled={selected >= available} onClick={() => setTransferBills({ ...transferBills, [denom]: selected + 1 })}>+</button>
+                      </div>
+                      <span className={styles.billExpected}>Disp. {available}</span>
+                    </div>
+                  )
+                })}
+              </div>
+              <p className={styles.hint}>Total a transferir: <strong>${transferTotal.toFixed(2)}</strong></p>
+              {transferError && <p className={styles.error}>{transferError}</p>}
+              <div className={styles.transferActions}>
+                <button type="button" className="btn btn-ghost" onClick={handleRejectTransfer} disabled={transferSaving}>
+                  Rechazar
+                </button>
+                <button type="button" className="btn btn-primary" onClick={handleApproveTransfer} disabled={transferSaving || transferTotal <= 0}>
+                  {transferSaving ? 'Procesando...' : 'Aprobar transferencia'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className={styles.card}>
+          <h3 className={styles.cardTitle}>Resumen de cajas</h3>
+          {!summaryReady ? (
+            <p style={{ color: 'var(--color-dark-soft)' }}>
+              El resumen general se habilita cuando ambas cajas estén cerradas.
+            </p>
+          ) : (
+            <>
+              <div className={styles.summaryActions}>
+                <button type="button" className="btn btn-outline" onClick={downloadSummaryExcel}>
+                  <FileSpreadsheet size={15} /> Descargar Excel
+                </button>
+                <button type="button" className="btn btn-primary" onClick={downloadSummaryPdf}>
+                  <FileText size={15} /> Descargar PDF
+                </button>
+              </div>
+              <div style={{ overflowX: 'auto' }}>
+                <table className={styles.historyTable}>
+                  <thead>
+                    <tr>
+                      {Object.keys(summaryRows[0] || {}).map((key) => <th key={key}>{key}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summaryRows.map((row, index) => (
+                      <tr key={index}>
+                        {Object.values(row).map((value, cellIndex) => (
+                          <td key={cellIndex}>{typeof value === 'number' ? value.toFixed(2) : (value ?? '—')}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
 
         <div className={styles.card}>
           <h3 className={styles.cardTitle}>Historial de cierres</h3>
@@ -485,6 +803,7 @@ export default function AdminCash() {
               <table className={styles.historyTable}>
                 <thead>
                   <tr>
+                    <th>Caja</th>
                     <th>Fecha cierre</th>
                     <th>Apertura</th>
                     <th>Efectivo $ esperado</th>
@@ -504,6 +823,7 @@ export default function AdminCash() {
                     const fmtBs = (v) => v ? Math.round(v).toLocaleString('es-VE') : '—'
                     return (
                       <tr key={h.id}>
+                        <td><strong>{cashBoxLabel(h.store_id)}</strong></td>
                         <td>{h.closed_at ? new Date(h.closed_at).toLocaleString() : '—'}</td>
                         <td>${h.opening_amount?.toFixed(2)}</td>
                         <td>${(h.expected_amount || 0).toFixed(2)}</td>

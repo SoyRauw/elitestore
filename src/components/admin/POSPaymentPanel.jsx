@@ -50,6 +50,9 @@ export default function POSPaymentPanel({
   exchangeRate,
   sessionDrawer,
   onAbastecer,
+  onRequestCash,
+  requestCashLabel,
+  isAdmin = false,
   disableGiftcard = false,
 }) {
   const rate = parseFloat(exchangeRate) || 0
@@ -75,6 +78,11 @@ export default function POSPaymentPanel({
   const [abastecerCounts, setAbastecerCounts] = useState(emptyBillCounts())
   const [abastecerNote, setAbastecerNote] = useState('')
   const [savingAbastecer, setSavingAbastecer] = useState(false)
+  const [requestOpen, setRequestOpen] = useState(false)
+  const [requestAmount, setRequestAmount] = useState('')
+  const [requestNote, setRequestNote] = useState('')
+  const [requestError, setRequestError] = useState('')
+  const [savingRequest, setSavingRequest] = useState(false)
 
   // Giftcard
   const [giftOpen, setGiftOpen] = useState(false)
@@ -289,6 +297,25 @@ export default function POSPaymentPanel({
     }
   }
 
+  const handleRequestCashSave = async () => {
+    if (!onRequestCash) return
+    setRequestError('')
+    setSavingRequest(true)
+    try {
+      await onRequestCash({
+        amount: parseFloat(requestAmount),
+        note: requestNote.trim(),
+      })
+      setRequestOpen(false)
+      setRequestAmount('')
+      setRequestNote('')
+    } catch (error) {
+      setRequestError(error.message || 'No se pudo enviar la solicitud')
+    } finally {
+      setSavingRequest(false)
+    }
+  }
+
   return (
     <div className={styles.panel}>
       <p className={styles.title}>Métodos de pago</p>
@@ -444,11 +471,26 @@ export default function POSPaymentPanel({
               {vueltoRemainingUncovered > 0 && !avail?.ok && (
                 <>
                   <p className={styles.changeWarn}>
-                    ⚠️ No hay billetes para dar vuelto de ${vueltoRemainingUncovered.toFixed(2)} — usa otro método o abastece el cajón
+                    ⚠️ No hay billetes para dar vuelto de ${vueltoRemainingUncovered.toFixed(2)}
                   </p>
-                  <button type="button" className={styles.abastecerBtn} onClick={() => setAbastecerOpen(true)}>
-                    <PackagePlus size={14} /> Abastecer cajón (cambiar afuera)
-                  </button>
+                  {onRequestCash && (
+                    <button
+                      type="button"
+                      className={styles.abastecerBtn}
+                      onClick={() => {
+                        setRequestAmount(vueltoRemainingUncovered.toFixed(2))
+                        setRequestError('')
+                        setRequestOpen(true)
+                      }}
+                    >
+                      <PackagePlus size={14} /> Solicitar a {requestCashLabel || 'la otra caja'}
+                    </button>
+                  )}
+                  {isAdmin && onAbastecer && (
+                    <button type="button" className={styles.abastecerBtn} onClick={() => setAbastecerOpen(true)}>
+                      <PackagePlus size={14} /> Abastecer cajón (cambiar afuera)
+                    </button>
+                  )}
                 </>
               )}
 
@@ -582,6 +624,46 @@ export default function POSPaymentPanel({
               onClick={handleAbastecerSave}
             >
               {savingAbastecer ? 'Guardando...' : 'Guardar en caja'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {requestOpen && (
+        <div className={styles.abastecerOverlay} onClick={(e) => { if (e.target === e.currentTarget) setRequestOpen(false) }}>
+          <div className={styles.abastecerModal}>
+            <div className={styles.abastecerHeader}>
+              <h4>Solicitar efectivo</h4>
+              <button className={styles.abastecerClose} onClick={() => setRequestOpen(false)}><X size={16} /></button>
+            </div>
+            <p className={styles.abastecerSub}>
+              Se le enviará una solicitud a <strong>{requestCashLabel || 'la otra caja'}</strong>. La otra caja o el admin debe aprobarla.
+            </p>
+            <label className="label">Monto que necesitas</label>
+            <input
+              className="input"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={requestAmount}
+              onChange={(e) => setRequestAmount(e.target.value)}
+            />
+            <label className="label">Nota (opcional)</label>
+            <input
+              type="text"
+              className="input"
+              placeholder="Ej: faltan $1 para el vuelto"
+              value={requestNote}
+              onChange={(e) => setRequestNote(e.target.value)}
+            />
+            {requestError && <p className={styles.changeWarn}>⚠️ {requestError}</p>}
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={savingRequest || !(parseFloat(requestAmount) > 0)}
+              onClick={handleRequestCashSave}
+            >
+              {savingRequest ? 'Enviando...' : 'Enviar solicitud'}
             </button>
           </div>
         </div>

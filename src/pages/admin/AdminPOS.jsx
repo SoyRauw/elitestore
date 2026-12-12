@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { useCashSession, fetchSessionDrawer, insertBillMovements } from '../../hooks/useCashSession'
+import { CASH_BOXES, cashBoxLabel, otherCashBox } from '../../lib/cashBoxes'
+import { createCashTransferRequest } from '../../lib/cashTransfers'
 import { formatWhatsAppReceipt } from '../../lib/whatsapp'
 import AdminLayout from '../../components/admin/AdminLayout'
 import ConfirmModal from '../../components/admin/ConfirmModal'
@@ -45,9 +47,16 @@ function calculateItemPrice(product, variant, isWholesale) {
 }
 
 export default function AdminPOS() {
-  const { user } = useAuth()
+  const { user, cashBox: userCashBox, isAdmin } = useAuth()
   const userId = user?.id || null
-  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id)
+  const [activeCashBox, setActiveCashBox] = useState(userCashBox || 'elite')
+  const cashBox = isAdmin ? activeCashBox : userCashBox
+
+  useEffect(() => {
+    if (!isAdmin && userCashBox) setActiveCashBox(userCashBox)
+  }, [isAdmin, userCashBox])
+
+  const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id, cashBox)
 
   // Cash drawer (bill-level) for the open session
   const [sessionDrawer, setSessionDrawer] = useState(null)
@@ -71,6 +80,29 @@ export default function AdminPOS() {
     await insertBillMovements(sessionId, 'ajuste', counts, { note })
     setSessionDrawer(await fetchSessionDrawer(sessionId))
   }, [sessionId])
+
+  const handleRequestCash = useCallback(async ({ amount, note }) => {
+    if (!session) throw new Error('Tu caja no está abierta')
+    const otherBox = otherCashBox(cashBox)
+    if (!otherBox) throw new Error('No hay otra caja configurada')
+    const { data: openSessions, error } = await supabase
+      .from('cash_sessions')
+      .select('*')
+      .eq('status', 'open')
+      .eq('store_id', otherBox)
+      .maybeSingle()
+    if (error) throw error
+    if (!openSessions) throw new Error('La otra caja está cerrada en este momento')
+    return createCashTransferRequest({
+      fromBox: otherBox,
+      toBox: cashBox,
+      fromSessionId: openSessions.id,
+      toSessionId: session.id,
+      amount,
+      note,
+      requestedBy: user?.id,
+    })
+  }, [cashBox, session, user?.id])
 
   const [items, setItems] = useState([])
   const [wholesaleMode, setWholesaleMode] = useState(false)
@@ -980,6 +1012,18 @@ export default function AdminPOS() {
         <div className={styles.topBar}>
           <h1 className={styles.pageTitle}>Punto de Venta</h1>
           <div className={styles.topBarRight}>
+            <div className={styles.cashBoxPicker}>
+              <span>Caja</span>
+              {isAdmin ? (
+                <select value={activeCashBox} onChange={(e) => setActiveCashBox(e.target.value)}>
+                  {CASH_BOXES.map((box) => (
+                    <option key={box.id} value={box.id}>{box.label}</option>
+                  ))}
+                </select>
+              ) : (
+                <strong>{cashBoxLabel(cashBox)}</strong>
+              )}
+            </div>
             {session && !rateLoading && (
               <button
                 className={`${styles.ratePill} ${session.exchange_rate ? '' : styles.ratePillMissing}`}
@@ -1000,7 +1044,7 @@ export default function AdminPOS() {
               </span>
             )}
             <div className={`${styles.sessionBadge} ${session ? styles.sessionOpen : styles.sessionClosed}`}>
-              {session ? <><LockOpen size={14} /> Caja abierta</> : <><Lock size={14} /> Caja cerrada</>}
+              {session ? <><LockOpen size={14} /> {cashBoxLabel(cashBox)} abierta</> : <><Lock size={14} /> {cashBoxLabel(cashBox)} cerrada</>}
             </div>
           </div>
         </div>
@@ -1009,7 +1053,7 @@ export default function AdminPOS() {
           <div className={styles.noSession}>
             <Lock size={64} className={styles.noSessionIcon} />
             <h2 className={styles.noSessionTitle}>No hay caja abierta</h2>
-            <p>Ve a Caja y abre un turno para poder vender.</p>
+            <p>La caja {cashBoxLabel(cashBox)} está cerrada. Ve a Caja y abre su turno para poder vender.</p>
           </div>
         ) : (
           <>
@@ -1075,6 +1119,9 @@ export default function AdminPOS() {
                 exchangeRate={session.exchange_rate}
                 sessionDrawer={sessionDrawer}
                 onAbastecer={handleAbastecer}
+                onRequestCash={handleRequestCash}
+                requestCashLabel={cashBoxLabel(otherCashBox(cashBox))}
+                isAdmin={isAdmin}
               />
             </div>
           </div>

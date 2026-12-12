@@ -17,9 +17,20 @@ export const AuthProvider = ({ children }) => {
     const baseSelect = 'id, username, name, email, role'
     let { data, error } = await supabase
       .from('profiles')
-      .select(`${baseSelect}, store_scope`)
+      .select(`${baseSelect}, store_scope, cash_box`)
       .eq('id', userId)
       .maybeSingle()
+
+    // Compatibilidad mientras se aplica la migración de cajas.
+    if (error && (/cash_box/i.test(error.message || '') || error.code === '42703')) {
+      const retry = await supabase
+        .from('profiles')
+        .select(`${baseSelect}, store_scope`)
+        .eq('id', userId)
+        .maybeSingle()
+      data = retry.data ? { ...retry.data, cash_box: null } : null
+      error = retry.error
+    }
 
     // Compatibilidad mientras se aplica la migración de store_scope.
     if (error && (/store_scope/i.test(error.message || '') || error.code === '42703')) {
@@ -28,7 +39,7 @@ export const AuthProvider = ({ children }) => {
         .select(baseSelect)
         .eq('id', userId)
         .maybeSingle()
-      data = retry.data ? { ...retry.data, store_scope: 'all' } : null
+      data = retry.data ? { ...retry.data, store_scope: 'all', cash_box: null } : null
       error = retry.error
     }
 
@@ -84,6 +95,7 @@ export const AuthProvider = ({ children }) => {
     profile,
     role: profile?.role || null,
     storeScope: profile?.store_scope || 'all',
+    cashBox: profile?.cash_box || null,
     isAdmin: profile?.role === 'admin',
     isSuperAdmin: profile?.role === 'admin' && (profile?.store_scope || 'all') === 'all',
     isSeller: profile?.role === 'seller',

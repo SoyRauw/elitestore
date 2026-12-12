@@ -2,18 +2,24 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { drawerFromLedger } from '../lib/bills'
 
-export function useCashSession(userId) {
+export function useCashSession(userId, cashBox = null) {
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   const fetchSession = useCallback(async () => {
+    if (!cashBox) {
+      setSession(null)
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError(null)
     try {
       const { data, error: supaError } = await supabase
         .from('cash_sessions')
         .select('*')
+        .eq('store_id', cashBox)
         .eq('status', 'open')
         .order('opened_at', { ascending: false })
         .limit(1)
@@ -26,7 +32,7 @@ export function useCashSession(userId) {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [cashBox])
 
   useEffect(() => {
     fetchSession()
@@ -34,10 +40,12 @@ export function useCashSession(userId) {
 
   const openSession = async (openingAmount, exchangeRate, openingBills) => {
     if (!userId) throw new Error('No hay usuario autenticado')
+    if (!cashBox) throw new Error('No hay caja asignada')
     const { data, error: supaError } = await supabase
       .from('cash_sessions')
       .insert([{
         user_id: userId,
+        store_id: cashBox,
         status: 'open',
         opening_amount: parseFloat(openingAmount) || 0,
         exchange_rate: exchangeRate ? parseFloat(exchangeRate) : null,
@@ -172,16 +180,18 @@ export async function getExpectedCashUsdAmount(sessionId) {
   // Subtract the bills handed out as change (from the bill ledger)
   const { data: changeRows, error: changeError } = await supabase
     .from('cash_bill_movements')
-    .select('denomination, quantity')
+    .select('type, denomination, quantity')
     .eq('session_id', sessionId)
-    .eq('type', 'vuelto')
+    .in('type', ['vuelto', 'ajuste', 'transferencia_entrada', 'transferencia_salida'])
   if (changeError) throw changeError
-  const changeBillsUsd = (changeRows || []).reduce(
-    (sum, r) => sum + (parseFloat(r.denomination) || 0) * (parseInt(r.quantity, 10) || 0),
-    0
-  )
 
-  return gross - changeBillsUsd
+  const billAdjustment = (changeRows || []).reduce((sum, r) => {
+    const value = (parseFloat(r.denomination) || 0) * (parseInt(r.quantity, 10) || 0)
+    if (r.type === 'vuelto' || r.type === 'transferencia_salida') return sum - value
+    return sum + value
+  }, 0)
+
+  return gross + billAdjustment
 }
 
 /** Native bolívares (Bs drawer) received during the session,
@@ -258,14 +268,17 @@ export async function fetchSessionDrawer(sessionId) {
 }
 
 /** Closing counts from the last closed session (to carry over the drawer) */
-export async function fetchLastCloseBills() {
-  const { data: last, error: lastError } = await supabase
+export async function fetchLastCloseBills(storeId = null) {
+  let query = supabase
     .from('cash_sessions')
     .select('id')
     .eq('status', 'closed')
     .order('closed_at', { ascending: false })
     .limit(1)
-    .maybeSingle()
+
+  if (storeId) query = query.eq('store_id', storeId)
+
+  const { data: last, error: lastError } = await query.maybeSingle()
   if (lastError) throw lastError
   if (!last) return null
 

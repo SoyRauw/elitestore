@@ -299,3 +299,15 @@
   color: var(--color-dark);
   font-weight: 600;
 }
+
+.fieldHint {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--color-dark-soft);
+  font-size: 0.74rem;
+}
+
+.muted {
+  color: var(--color-dark-soft);
+  font-size: 0.8rem;
+}
