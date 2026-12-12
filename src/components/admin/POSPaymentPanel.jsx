@@ -53,6 +53,8 @@ export default function POSPaymentPanel({
   onRequestCash,
   requestCashLabel,
   isAdmin = false,
+  pendingCashRequest = null,
+  onCancelCashRequest,
   disableGiftcard = false,
 }) {
   const rate = parseFloat(exchangeRate) || 0
@@ -469,29 +471,45 @@ export default function POSPaymentPanel({
               )}
 
               {vueltoRemainingUncovered > 0 && !avail?.ok && (
-                <>
-                  <p className={styles.changeWarn}>
-                    ⚠️ No hay billetes para dar vuelto de ${vueltoRemainingUncovered.toFixed(2)}
-                  </p>
-                  {onRequestCash && (
-                    <button
-                      type="button"
-                      className={styles.abastecerBtn}
-                      onClick={() => {
-                        setRequestAmount(vueltoRemainingUncovered.toFixed(2))
-                        setRequestError('')
-                        setRequestOpen(true)
-                      }}
-                    >
-                      <PackagePlus size={14} /> Solicitar a {requestCashLabel || 'la otra caja'}
+                <p className={styles.changeWarn}>
+                  ⚠️ No hay billetes para dar vuelto de ${vueltoRemainingUncovered.toFixed(2)}
+                </p>
+              )}
+
+              {pendingCashRequest ? (
+                <div className={styles.requestPending}>
+                  <span>
+                    <strong>Solicitud enviada</strong> a {requestCashLabel || 'la otra caja'} por
+                    {' '}${Number(pendingCashRequest.requested_amount || 0).toFixed(2)}.
+                    Esperando aprobación.
+                  </span>
+                  {onCancelCashRequest && (
+                    <button type="button" onClick={() => onCancelCashRequest(pendingCashRequest)}>
+                      Cancelar
                     </button>
                   )}
-                  {isAdmin && onAbastecer && (
-                    <button type="button" className={styles.abastecerBtn} onClick={() => setAbastecerOpen(true)}>
-                      <PackagePlus size={14} /> Abastecer cajón (cambiar afuera)
-                    </button>
-                  )}
-                </>
+                </div>
+              ) : onRequestCash && (
+                <button
+                  type="button"
+                  className={vueltoRemainingUncovered > 0 && !avail?.ok ? styles.abastecerBtn : styles.requestCashLink}
+                  onClick={() => {
+                    setRequestAmount(vueltoRemainingUncovered > 0 ? vueltoRemainingUncovered.toFixed(2) : '')
+                    setRequestError('')
+                    setRequestOpen(true)
+                  }}
+                >
+                  <PackagePlus size={14} />
+                  {vueltoRemainingUncovered > 0
+                    ? `Solicitar a ${requestCashLabel || 'la otra caja'}`
+                    : `Pedir efectivo a ${requestCashLabel || 'la otra caja'}`}
+                </button>
+              )}
+
+              {isAdmin && onAbastecer && vueltoRemainingUncovered > 0 && !avail?.ok && (
+                <button type="button" className={styles.abastecerBtn} onClick={() => setAbastecerOpen(true)}>
+                  <PackagePlus size={14} /> Abastecer cajón (cambiar afuera)
+                </button>
               )}
 
               {(receivedSum > 0 || (reference || '').trim()) && (

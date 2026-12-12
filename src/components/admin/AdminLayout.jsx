@@ -4,7 +4,9 @@ import { ShoppingBag, BarChart2, FolderTree, Package, Tag, LogOut, Menu, X, Stor
 import { useAuth } from '../../hooks/useAuth'
 import { useStore } from '../../context/StoreContext'
 import { usePageMeta } from '../../lib/seo'
+import { CashTransferProvider } from '../../context/CashTransferContext'
 import CashTransferNotifier from './CashTransferNotifier'
+import CashNavBadge from './CashNavBadge'
 import styles from './AdminLayout.module.css'
 
 export default function AdminLayout({ children }) {
@@ -27,6 +29,7 @@ export default function AdminLayout({ children }) {
   }
 
   return (
+    <CashTransferProvider>
     <div className={styles.page}>
       <div className={styles.mobileHeader}>
         <div className={styles.mobileLogo}>
@@ -86,7 +89,7 @@ export default function AdminLayout({ children }) {
           {storeScope === 'all' && (
             <>
               <Link onClick={() => setMenuOpen(false)} to="/admin/pos" className={`${styles.navItem} ${location.pathname==='/admin/pos'?styles.navActive:''}`}><Store size={18} /> POS</Link>
-              <Link onClick={() => setMenuOpen(false)} to="/admin/cash" className={`${styles.navItem} ${location.pathname==='/admin/cash'?styles.navActive:''}`}><Banknote size={18} /> Caja</Link>
+              <Link onClick={() => setMenuOpen(false)} to="/admin/cash" className={`${styles.navItem} ${location.pathname==='/admin/cash'?styles.navActive:''}`}><Banknote size={18} /> Caja <CashNavBadge /></Link>
             </>
           )}
           {isAdmin && (
@@ -108,5 +111,6 @@ export default function AdminLayout({ children }) {
       </main>
       <CashTransferNotifier />
     </div>
+    </CashTransferProvider>
   )
 }

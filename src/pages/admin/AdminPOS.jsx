@@ -61,6 +61,10 @@ export default function AdminPOS() {
   // Cash drawer (bill-level) for the open session
   const [sessionDrawer, setSessionDrawer] = useState(null)
   const sessionId = session?.id || null
+  const [pendingCashRequest, setPendingCashRequest] = useState(null)
+  const [cashRequestNotice, setCashRequestNotice] = useState('')
+  const pendingCashRequestRef = useRef(null)
+  const handledCashRequestsRef = useRef(new Set())
 
   const refreshDrawer = useCallback(async () => {
     if (!sessionId) { setSessionDrawer(null); return }
@@ -74,6 +78,89 @@ export default function AdminPOS() {
   useEffect(() => {
     refreshDrawer()
   }, [refreshDrawer])
+
+  // Sigue la última solicitud hecha por este vendedor para su caja.
+  useEffect(() => {
+    if (!userId || !cashBox) {
+      setPendingCashRequest(null)
+      return undefined
+    }
+
+    let cancelled = false
+
+    const checkRequest = async () => {
+      const { data, error } = await supabase
+        .from('cash_transfer_requests')
+        .select('*')
+        .eq('requested_by', userId)
+        .eq('to_store_id', cashBox)
+        .order('requested_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      if (cancelled) return
+      if (error) {
+        console.error('No se pudo consultar la solicitud de efectivo:', error)
+        return
+      }
+      if (!data) {
+        pendingCashRequestRef.current = null
+        setPendingCashRequest(null)
+        return
+      }
+
+      if (data.status === 'pending') {
+        pendingCashRequestRef.current = data
+        setPendingCashRequest(data)
+        return
+      }
+
+      const current = pendingCashRequestRef.current
+      if (current?.id === data.id && !handledCashRequestsRef.current.has(data.id)) {
+        handledCashRequestsRef.current.add(data.id)
+        pendingCashRequestRef.current = null
+        setPendingCashRequest(null)
+        if (data.status === 'approved') {
+          setCashRequestNotice(
+            `Solicitud aprobada: recibiste $${Number(data.approved_amount || data.requested_amount || 0).toFixed(2)} de ${cashBoxLabel(data.from_store_id)}.`
+          )
+          refreshDrawer()
+        } else if (data.status === 'rejected') {
+          setCashRequestNotice(
+            `Solicitud rechazada${data.note ? `: ${data.note}` : '.'}`
+          )
+        }
+      }
+    }
+
+    checkRequest()
+    const interval = setInterval(checkRequest, 8000)
+    const onFocus = () => checkRequest()
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') checkRequest()
+    }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
+
+    return () => {
+      cancelled = true
+      clearInterval(interval)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [cashBox, refreshDrawer, userId])
+
+  useEffect(() => {
+    pendingCashRequestRef.current = null
+    setPendingCashRequest(null)
+    setCashRequestNotice('')
+  }, [cashBox])
+
+  useEffect(() => {
+    if (!cashRequestNotice) return undefined
+    const timeout = setTimeout(() => setCashRequestNotice(''), 15000)
+    return () => clearTimeout(timeout)
+  }, [cashRequestNotice])
 
   const handleAbastecer = useCallback(async (counts, note) => {
     if (!sessionId) return
@@ -93,7 +180,7 @@ export default function AdminPOS() {
       .maybeSingle()
     if (error) throw error
     if (!openSessions) throw new Error('La otra caja está cerrada en este momento')
-    return createCashTransferRequest({
+    const request = await createCashTransferRequest({
       fromBox: otherBox,
       toBox: cashBox,
       fromSessionId: openSessions.id,
@@ -102,7 +189,29 @@ export default function AdminPOS() {
       note,
       requestedBy: user?.id,
     })
+    pendingCashRequestRef.current = request
+    handledCashRequestsRef.current.delete(request.id)
+    setPendingCashRequest(request)
+    setCashRequestNotice('')
+    return request
   }, [cashBox, session, user?.id])
+
+  const handleCancelCashRequest = useCallback(async (request) => {
+    if (!request?.id) return
+    try {
+      const { error } = await supabase
+        .from('cash_transfer_requests')
+        .delete()
+        .eq('id', request.id)
+      if (error) throw error
+      handledCashRequestsRef.current.add(request.id)
+      pendingCashRequestRef.current = null
+      setPendingCashRequest(null)
+      setCashRequestNotice('Solicitud cancelada.')
+    } catch (error) {
+      setCashRequestNotice(`No se pudo cancelar la solicitud: ${error.message}`)
+    }
+  }, [])
 
   const [items, setItems] = useState([])
   const [wholesaleMode, setWholesaleMode] = useState(false)
@@ -1122,6 +1231,10 @@ export default function AdminPOS() {
                 onRequestCash={handleRequestCash}
                 requestCashLabel={cashBoxLabel(otherCashBox(cashBox))}
                 isAdmin={isAdmin}
+                pendingCashRequest={pendingCashRequest}
+                onCancelCashRequest={handleCancelCashRequest}
+                cashRequestNotice={cashRequestNotice}
+                onDismissCashRequestNotice={() => setCashRequestNotice('')}
               />
             </div>
           </div>

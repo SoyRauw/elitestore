@@ -38,6 +38,13 @@ export default function POSCart({
   exchangeRate,
   sessionDrawer,
   onAbastecer,
+  onRequestCash,
+  requestCashLabel,
+  isAdmin = false,
+  pendingCashRequest = null,
+  onCancelCashRequest,
+  cashRequestNotice = '',
+  onDismissCashRequestNotice,
   summaryTopNode,
   disableGiftcard = false,
   dayDiscount = null,
@@ -210,6 +217,16 @@ export default function POSCart({
 
           <div className={styles.section}>
             <div className={styles.sectionTitle}>Pagos</div>
+            {cashRequestNotice && (
+              <div className={styles.cashRequestNotice} role="status">
+                <span>{cashRequestNotice}</span>
+                {onDismissCashRequestNotice && (
+                  <button type="button" onClick={onDismissCashRequestNotice} aria-label="Cerrar aviso">
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+            )}
             <POSPaymentPanel
               totalAmount={totalToPayNum}
               payments={payments}
@@ -219,6 +236,11 @@ export default function POSCart({
               exchangeRate={rate}
               sessionDrawer={sessionDrawer}
               onAbastecer={onAbastecer}
+              onRequestCash={onRequestCash}
+              requestCashLabel={requestCashLabel}
+              isAdmin={isAdmin}
+              pendingCashRequest={pendingCashRequest}
+              onCancelCashRequest={onCancelCashRequest}
               disableGiftcard={disableGiftcard}
             />
           </div>

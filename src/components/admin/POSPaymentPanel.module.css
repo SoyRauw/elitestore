@@ -194,6 +194,60 @@
   background: #fee2e2;
 }
 
+.requestCashLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #8d4355;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.requestCashLink:hover {
+  color: #6f2f3f;
+}
+
+.requestPending {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.55rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid rgba(196, 120, 138, 0.4);
+  border-radius: 0.45rem;
+  background: #fff7f9;
+  color: #7d3b4c;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.requestPending span {
+  flex: 1;
+}
+
+.requestPending strong {
+  font-weight: 800;
+}
+
+.requestPending button {
+  flex: 0 0 auto;
+  border: none;
+  background: transparent;
+  color: #991b1b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
 .abastecerOverlay {
   position: fixed;
   inset: 0;
