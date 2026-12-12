@@ -10,6 +10,7 @@ import AdminLayout from '../../components/admin/AdminLayout'
 import ConfirmModal from '../../components/admin/ConfirmModal'
 import POSProductSearch from '../../components/admin/POSProductSearch'
 import POSCart from '../../components/admin/POSCart'
+import POSWorkspace from '../../components/admin/pos/POSWorkspace'
 import ReceiptView, { printReceipt } from '../../components/admin/ReceiptView'
 import { formatVariantLabel } from '../../lib/sku'
 import { fetchEuroRate, formatRate } from '../../lib/rate'
@@ -51,10 +52,20 @@ export default function AdminPOS() {
   const userId = user?.id || null
   const [activeCashBox, setActiveCashBox] = useState(userCashBox || 'elite')
   const cashBox = isAdmin ? activeCashBox : userCashBox
+  const [isDesktop, setIsDesktop] = useState(() => (
+    typeof window === 'undefined' ? true : window.matchMedia('(min-width: 1025px)').matches
+  ))
 
   useEffect(() => {
     if (!isAdmin && userCashBox) setActiveCashBox(userCashBox)
   }, [isAdmin, userCashBox])
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1025px)')
+    const onChange = (event) => setIsDesktop(event.matches)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
 
   const { session, loading: sessionLoading, updateSessionRate } = useCashSession(user?.id, cashBox)
 
@@ -134,7 +145,7 @@ export default function AdminPOS() {
     }
 
     checkRequest()
-    const interval = setInterval(checkRequest, 8000)
+    const interval = setInterval(checkRequest, 5000)
     const onFocus = () => checkRequest()
     const onVisibility = () => {
       if (document.visibilityState === 'visible') checkRequest()
@@ -1117,7 +1128,7 @@ export default function AdminPOS() {
 
   return (
     <AdminLayout>
-      <div className={styles.page}>
+      <div className={`${styles.page} ${isDesktop ? styles.pageWorkspace : ''}`}>
         <div className={styles.topBar}>
           <h1 className={styles.pageTitle}>Punto de Venta</h1>
           <div className={styles.topBarRight}>
@@ -1188,56 +1199,103 @@ export default function AdminPOS() {
             </form>
           </div>
 
-          <div className={styles.layout}>
-            <div className={styles.leftPanel}>
-              <POSProductSearch onAdd={addItem} wholesaleMode={wholesaleMode} exchangeRate={session.exchange_rate ? parseFloat(session.exchange_rate) : 0} />
+          {isDesktop ? (
+            <POSWorkspace
+              userId={userId}
+              items={items}
+              subtotal={subtotal}
+              discount={discount}
+              dayDiscount={dayDiscountInfo}
+              dayDiscountAmount={dayDiscountAmount}
+              totalToPay={totalToPay}
+              creditApplied={creditApplied}
+              customer={customer}
+              onCustomerChange={setCustomer}
+              payments={payments}
+              onPaymentsChange={setPayments}
+              paymentDrafts={paymentDrafts}
+              onPaymentDraftsChange={setPaymentDrafts}
+              draftNotice={draftNotice}
+              onDiscardDraft={clearCart}
+              onDismissDraftNotice={() => setDraftNotice('')}
+              onUpdateQty={updateQuantity}
+              onRemove={removeItem}
+              onClear={clearCart}
+              onPay={handlePay}
+              disabled={submitting}
+              error={error}
+              totalPaid={totalPaid}
+              difference={difference}
+              appliedCoupon={appliedCoupon}
+              onApplyCoupon={applyCoupon}
+              onRemoveCoupon={removeCoupon}
+              onRedeemCoupon={redeemCoupon}
+              wholesaleMode={wholesaleMode}
+              onToggleWholesale={toggleWholesaleMode}
+              exchangeRate={session.exchange_rate}
+              sessionDrawer={sessionDrawer}
+              onAbastecer={handleAbastecer}
+              onRequestCash={handleRequestCash}
+              requestCashLabel={cashBoxLabel(otherCashBox(cashBox))}
+              isAdmin={isAdmin}
+              pendingCashRequest={pendingCashRequest}
+              onCancelCashRequest={handleCancelCashRequest}
+              cashRequestNotice={cashRequestNotice}
+              onDismissCashRequestNotice={() => setCashRequestNotice('')}
+              onAddItem={addItem}
+            />
+          ) : (
+            <div className={styles.layout}>
+              <div className={styles.leftPanel}>
+                <POSProductSearch onAdd={addItem} wholesaleMode={wholesaleMode} exchangeRate={session.exchange_rate ? parseFloat(session.exchange_rate) : 0} />
+              </div>
+              <div className={styles.rightPanel}>
+                <POSCart
+                  items={items}
+                  subtotal={subtotal}
+                  discount={discount}
+                  dayDiscount={dayDiscountInfo}
+                  dayDiscountAmount={dayDiscountAmount}
+                  total={total}
+                  totalToPay={totalToPay}
+                  creditApplied={creditApplied}
+                  customer={customer}
+                  onCustomerChange={setCustomer}
+                  payments={payments}
+                  onPaymentsChange={setPayments}
+                  paymentDrafts={paymentDrafts}
+                  onPaymentDraftsChange={setPaymentDrafts}
+                  draftNotice={draftNotice}
+                  onDiscardDraft={clearCart}
+                  onDismissDraftNotice={() => setDraftNotice('')}
+                  onUpdateQty={updateQuantity}
+                  onRemove={removeItem}
+                  onClear={clearCart}
+                  onPay={handlePay}
+                  disabled={submitting}
+                  error={error}
+                  totalPaid={totalPaid}
+                  difference={difference}
+                  appliedCoupon={appliedCoupon}
+                  onApplyCoupon={applyCoupon}
+                  onRemoveCoupon={removeCoupon}
+                  onRedeemCoupon={redeemCoupon}
+                  wholesaleMode={wholesaleMode}
+                  onToggleWholesale={toggleWholesaleMode}
+                  exchangeRate={session.exchange_rate}
+                  sessionDrawer={sessionDrawer}
+                  onAbastecer={handleAbastecer}
+                  onRequestCash={handleRequestCash}
+                  requestCashLabel={cashBoxLabel(otherCashBox(cashBox))}
+                  isAdmin={isAdmin}
+                  pendingCashRequest={pendingCashRequest}
+                  onCancelCashRequest={handleCancelCashRequest}
+                  cashRequestNotice={cashRequestNotice}
+                  onDismissCashRequestNotice={() => setCashRequestNotice('')}
+                />
+              </div>
             </div>
-            <div className={styles.rightPanel}>
-              <POSCart
-                items={items}
-                subtotal={subtotal}
-                discount={discount}
-                dayDiscount={dayDiscountInfo}
-                dayDiscountAmount={dayDiscountAmount}
-                total={total}
-                totalToPay={totalToPay}
-                creditApplied={creditApplied}
-                customer={customer}
-                onCustomerChange={setCustomer}
-                payments={payments}
-                onPaymentsChange={setPayments}
-                paymentDrafts={paymentDrafts}
-                onPaymentDraftsChange={setPaymentDrafts}
-                draftNotice={draftNotice}
-                onDiscardDraft={clearCart}
-                onDismissDraftNotice={() => setDraftNotice('')}
-                onUpdateQty={updateQuantity}
-                onRemove={removeItem}
-                onClear={clearCart}
-                onPay={handlePay}
-                disabled={submitting}
-                error={error}
-                totalPaid={totalPaid}
-                difference={difference}
-                appliedCoupon={appliedCoupon}
-                onApplyCoupon={applyCoupon}
-                onRemoveCoupon={removeCoupon}
-                onRedeemCoupon={redeemCoupon}
-                wholesaleMode={wholesaleMode}
-                onToggleWholesale={toggleWholesaleMode}
-                exchangeRate={session.exchange_rate}
-                sessionDrawer={sessionDrawer}
-                onAbastecer={handleAbastecer}
-                onRequestCash={handleRequestCash}
-                requestCashLabel={cashBoxLabel(otherCashBox(cashBox))}
-                isAdmin={isAdmin}
-                pendingCashRequest={pendingCashRequest}
-                onCancelCashRequest={handleCancelCashRequest}
-                cashRequestNotice={cashRequestNotice}
-                onDismissCashRequestNotice={() => setCashRequestNotice('')}
-              />
-            </div>
-          </div>
+          )}
           </>
         )}
 

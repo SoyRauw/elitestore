@@ -4,6 +4,12 @@
   overflow: hidden;
 }
 
+.pageWorkspace {
+  height: auto;
+  min-height: calc(100vh - 70px);
+  overflow: visible;
+}
+
 .topBar {
   display: flex;
   justify-content: space-between;

@@ -23,7 +23,7 @@ export function CashTransferProvider({ children }) {
 
   useEffect(() => {
     refresh()
-    const interval = setInterval(refresh, 10000)
+    const interval = setInterval(refresh, 5000)
     const onFocus = () => refresh()
     const onVisibility = () => {
       if (document.visibilityState === 'visible') refresh()
