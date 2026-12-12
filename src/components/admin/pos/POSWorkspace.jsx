@@ -199,6 +199,7 @@ function CustomerModule({ customer, onCustomerChange, disabled }) {
 }
 
 function CouponsModule({
+  tabId,
   dayDiscount,
   dayDiscountAmount,
   customer,
@@ -234,6 +235,7 @@ function CouponsModule({
 
   return (
     <CouponSelector
+      key={`coupons-${tabId}`}
       customer={customer}
       subtotal={subtotal}
       appliedCoupon={appliedCoupon}
@@ -246,6 +248,7 @@ function CouponsModule({
 }
 
 function PaymentsModule({
+  tabId,
   totalToPay,
   payments,
   onPaymentsChange,
@@ -276,6 +279,7 @@ function PaymentsModule({
         </div>
       )}
       <POSPaymentPanel
+        key={`payments-${tabId}`}
         totalAmount={totalToPay}
         payments={payments}
         onChange={onPaymentsChange}
@@ -366,6 +370,7 @@ function ItemsModule({ items, onUpdateQty, onRemove, rate }) {
 }
 
 function SummaryModule({
+  tabId,
   subtotal,
   discount,
   dayDiscountAmount,
@@ -485,6 +490,7 @@ function SummaryModule({
       )}
 
       <VueltoMixto
+        key={`vuelto-${tabId}`}
         difference={differenceNum}
         payments={payments}
         onPaymentsChange={onPaymentsChange}
@@ -507,6 +513,7 @@ function SummaryModule({
 
 export default function POSWorkspace({
   userId,
+  tabId = 'default',
   items,
   subtotal,
   discount,
@@ -677,6 +684,7 @@ export default function POSWorkspace({
       return (
         <ModuleFrame {...common}>
           <CouponsModule
+            tabId={tabId}
             dayDiscount={dayDiscount}
             dayDiscountAmount={dayDiscountAmount}
             customer={customer}
@@ -694,6 +702,7 @@ export default function POSWorkspace({
       return (
         <ModuleFrame {...common}>
           <PaymentsModule
+            tabId={tabId}
             totalToPay={totalToPayNum}
             payments={payments}
             onPaymentsChange={onPaymentsChange}
@@ -724,6 +733,7 @@ export default function POSWorkspace({
     return (
       <ModuleFrame {...common}>
         <SummaryModule
+          tabId={tabId}
           subtotal={subtotal}
           discount={discount}
           dayDiscountAmount={dayDiscountAmount}
@@ -748,9 +758,11 @@ export default function POSWorkspace({
         <div className={cartStyles.draftNotice} role="status">
           <History size={15} />
           <span>{draftNotice}</span>
-          <button type="button" className={cartStyles.draftDiscard} onClick={onDiscardDraft}>
-            Descartar
-          </button>
+          {onDiscardDraft && (
+            <button type="button" className={cartStyles.draftDiscard} onClick={onDiscardDraft}>
+              Descartar
+            </button>
+          )}
           <button
             type="button"
             className={cartStyles.draftClose}
@@ -831,7 +843,7 @@ export default function POSWorkspace({
         <div className={styles.measuring}>Preparando el POS…</div>
       )}
 
-      <div className={cartStyles.footer}>
+      <div className={`${cartStyles.footer} ${styles.stickyFooter}`}>
         {error && <p className={cartStyles.error}>{error}</p>}
         <div className={cartStyles.actionsRow}>
           <button

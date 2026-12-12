@@ -7,6 +7,7 @@ import CouponSelector from './CouponSelector'
 import styles from './POSCart.module.css'
 
 export default function POSCart({
+  tabId = 'default',
   items,
   subtotal,
   discount,
@@ -113,9 +114,11 @@ export default function POSCart({
         <div className={styles.draftNotice} role="status">
           <History size={15} />
           <span>{draftNotice}</span>
-          <button type="button" className={styles.draftDiscard} onClick={onDiscardDraft}>
-            Descartar
-          </button>
+          {onDiscardDraft && (
+            <button type="button" className={styles.draftDiscard} onClick={onDiscardDraft}>
+              Descartar
+            </button>
+          )}
           <button
             type="button"
             className={styles.draftClose}
@@ -204,6 +207,7 @@ export default function POSCart({
               </div>
             ) : (
               <CouponSelector
+                key={`coupons-${tabId}`}
                 customer={customer}
                 subtotal={subtotal}
                 appliedCoupon={appliedCoupon}
@@ -228,6 +232,7 @@ export default function POSCart({
               </div>
             )}
             <POSPaymentPanel
+              key={`payments-${tabId}`}
               totalAmount={totalToPayNum}
               payments={payments}
               onChange={onPaymentsChange}
@@ -382,6 +387,7 @@ export default function POSCart({
             )}
 
             <VueltoMixto
+              key={`vuelto-${tabId}`}
               difference={differenceNum}
               payments={payments}
               onPaymentsChange={onPaymentsChange}

@@ -203,6 +203,16 @@
   border-bottom: none;
 }
 
+.stickyFooter {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(196, 120, 138, 0.18);
+  background: #f8f4f2;
+}
+
 .measuring {
   padding: 2rem;
   color: var(--color-dark-soft);

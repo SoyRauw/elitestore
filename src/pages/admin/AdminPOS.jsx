@@ -8,6 +8,7 @@ import { createCashTransferRequest } from '../../lib/cashTransfers'
 import { formatWhatsAppReceipt } from '../../lib/whatsapp'
 import AdminLayout from '../../components/admin/AdminLayout'
 import ConfirmModal from '../../components/admin/ConfirmModal'
+import POSTabs from '../../components/admin/POSTabs'
 import POSProductSearch from '../../components/admin/POSProductSearch'
 import POSCart from '../../components/admin/POSCart'
 import POSWorkspace from '../../components/admin/pos/POSWorkspace'
@@ -15,7 +16,15 @@ import ReceiptView, { printReceipt } from '../../components/admin/ReceiptView'
 import { formatVariantLabel } from '../../lib/sku'
 import { fetchEuroRate, formatRate } from '../../lib/rate'
 import { sumBills } from '../../lib/bills'
-import { loadPosDraft, savePosDraft, clearPosDraft, posDraftHasContent } from '../../lib/posDraft'
+import {
+  createTab,
+  loadPosTabs,
+  savePosTabs,
+  tabHasContent,
+  tabItemCount,
+  tabTitle,
+  MAX_POS_TABS,
+} from '../../lib/posTabs'
 import {
   allocateDiscount,
   computeDayDiscountAllocations,
@@ -39,6 +48,9 @@ const PAYMENT_METHODS = {
 }
 
 const EMPTY_CUSTOMER = { id: '', id_number: '', name: '', phone: '', points: 0, balance: 0 }
+const EMPTY_ITEMS = []
+const EMPTY_PAYMENTS = []
+const EMPTY_PAYMENT_DRAFTS = {}
 
 function calculateItemPrice(product, variant, isWholesale) {
   if (isWholesale) {
@@ -224,12 +236,12 @@ export default function AdminPOS() {
     }
   }, [])
 
-  const [items, setItems] = useState([])
-  const [wholesaleMode, setWholesaleMode] = useState(false)
-  const [customer, setCustomer] = useState({ ...EMPTY_CUSTOMER })
-  const [payments, setPayments] = useState([])
-  const [paymentDrafts, setPaymentDrafts] = useState({})
-  const [appliedCoupon, setAppliedCoupon] = useState(null)
+  const [tabs, setTabs] = useState(() => [createTab(1)])
+  const [activeTabId, setActiveTabId] = useState(() => tabs[0].id)
+  const [nextTabNumber, setNextTabNumber] = useState(2)
+  const [tabsLoaded, setTabsLoaded] = useState(false)
+  const [tabsWarning, setTabsWarning] = useState('')
+  const [tabToClose, setTabToClose] = useState(null)
   const [dayDiscounts, setDayDiscounts] = useState([])
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -239,14 +251,114 @@ export default function AdminPOS() {
   const barcodeInputRef = useRef(null)
   const lastScanRef = useRef({ code: '', time: 0 })
   const [rateLoading, setRateLoading] = useState(false)
-  const [draftLoaded, setDraftLoaded] = useState(false)
   const [draftNotice, setDraftNotice] = useState('')
-  const draftUserRef = useRef(null)
+  const tabsUserRef = useRef(null)
+  const activeTabIdRef = useRef(activeTabId)
+  const tabsRef = useRef(tabs)
+  const latestTabsRef = useRef({ tabs, activeTabId, nextNumber: nextTabNumber })
 
-  // Al restaurar el borrador se refresca el stock real de las variantes.
-  // Los precios guardados se mantienen para no cambiar la venta ya armada.
-  const revalidateRestoredItems = useCallback(async (savedItems) => {
-    const ids = [...new Set((savedItems || []).map((item) => item?.variant?.id).filter(Boolean))]
+  const focusBarcode = useCallback(() => {
+    window.requestAnimationFrame(() => barcodeInputRef.current?.focus())
+  }, [])
+
+  useEffect(() => {
+    tabsRef.current = tabs
+    latestTabsRef.current = { tabs, activeTabId, nextNumber: nextTabNumber }
+  }, [tabs, activeTabId, nextTabNumber])
+
+  useEffect(() => {
+    activeTabIdRef.current = activeTabId
+  }, [activeTabId])
+
+  useEffect(() => {
+    if (tabs.length === 0 || tabs.some((tab) => tab.id === activeTabId)) return
+    const nextId = tabs[0].id
+    activeTabIdRef.current = nextId
+    setActiveTabId(nextId)
+  }, [tabs, activeTabId])
+
+  const activeTab = useMemo(
+    () => tabs.find((tab) => tab.id === activeTabId) || tabs[0],
+    [tabs, activeTabId]
+  )
+  const items = activeTab?.items || EMPTY_ITEMS
+  const wholesaleMode = !!activeTab?.wholesaleMode
+  const customer = activeTab?.customer || EMPTY_CUSTOMER
+  const payments = activeTab?.payments || EMPTY_PAYMENTS
+  const paymentDrafts = activeTab?.paymentDrafts || EMPTY_PAYMENT_DRAFTS
+  const appliedCoupon = activeTab?.appliedCoupon || null
+
+  const updateTab = useCallback((tabId, updater) => {
+    setTabs((prev) => prev.map((tab) => {
+      if (tab.id !== tabId) return tab
+      const patch = typeof updater === 'function' ? updater(tab) : updater
+      return patch ? { ...tab, ...patch } : tab
+    }))
+  }, [])
+
+  const updateActiveTab = useCallback((updater) => {
+    const tabId = activeTabIdRef.current
+    setTabs((prev) => prev.map((tab) => {
+      if (tab.id !== tabId) return tab
+      const patch = typeof updater === 'function' ? updater(tab) : updater
+      return patch ? { ...tab, ...patch } : tab
+    }))
+  }, [])
+
+  const setItems = useCallback((value) => {
+    updateActiveTab((tab) => ({
+      items: typeof value === 'function' ? value(tab.items || []) : value,
+    }))
+  }, [updateActiveTab])
+
+  const setCustomer = useCallback((value) => {
+    updateActiveTab((tab) => ({
+      customer: typeof value === 'function' ? value(tab.customer || EMPTY_CUSTOMER) : value,
+    }))
+  }, [updateActiveTab])
+
+  const setPayments = useCallback((value) => {
+    updateActiveTab((tab) => ({
+      payments: typeof value === 'function' ? value(tab.payments || []) : value,
+    }))
+  }, [updateActiveTab])
+
+  const setPaymentDrafts = useCallback((value) => {
+    updateActiveTab((tab) => ({
+      paymentDrafts: typeof value === 'function' ? value(tab.paymentDrafts || {}) : value,
+    }))
+  }, [updateActiveTab])
+
+  const setAppliedCoupon = useCallback((value) => {
+    updateActiveTab((tab) => ({
+      appliedCoupon: typeof value === 'function' ? value(tab.appliedCoupon || null) : value,
+    }))
+  }, [updateActiveTab])
+
+  const setWholesaleMode = useCallback((value) => {
+    updateActiveTab((tab) => ({
+      wholesaleMode: typeof value === 'function' ? value(!!tab.wholesaleMode) : !!value,
+    }))
+  }, [updateActiveTab])
+
+  const persistTabsNow = useCallback((nextTabs, nextActiveId, nextNumber) => {
+    if (!userId) return
+    const result = savePosTabs(userId, {
+      tabs: nextTabs,
+      activeTabId: nextActiveId,
+      nextNumber,
+    })
+    if (!result.ok) setTabsWarning(result.error)
+    else setTabsWarning('')
+  }, [userId])
+
+  // Refresca el stock de las variantes de las pestañas restauradas.
+  const revalidateTabsStock = useCallback(async (sourceTabs) => {
+    const ids = [...new Set(
+      (sourceTabs || [])
+        .flatMap((tab) => (tab.items || []).map((item) => item?.variant?.id))
+        .filter(Boolean)
+    )]
     if (ids.length === 0) return
 
     const { data, error: stockError } = await supabase
@@ -255,105 +367,278 @@ export default function AdminPOS() {
       .in('id', ids)
 
     if (stockError) {
-      console.error('No se pudo actualizar el stock de la venta restaurada:', stockError)
+      console.error('No se pudo actualizar el stock de las ventas abiertas:', stockError)
       return
     }
 
     const freshById = new Map((data || []).map((variant) => [variant.id, variant]))
-    const savedIds = new Set(ids)
+    const staleIds = new Set(ids)
     let removed = 0
     let clamped = 0
 
-    for (const item of savedItems) {
-      const fresh = freshById.get(item?.variant?.id)
-      if (!fresh || (Number(fresh.stock) || 0) <= 0) {
-        removed += 1
-      } else if ((Number(item.quantity) || 0) > Number(fresh.stock)) {
-        clamped += 1
-      }
-    }
-
-    setItems((prev) => prev
-      .map((item) => {
-        const fresh = freshById.get(item?.variant?.id)
-        if (!fresh) {
-          // Si no estaba en la consulta es porque se agregó después de restaurar: no tocarlo.
-          return savedIds.has(item?.variant?.id) ? null : item
-        }
-        if ((Number(fresh.stock) || 0) <= 0) return null
-        return {
-          ...item,
-          quantity: Math.min(Number(item.quantity) || 0, Number(fresh.stock) || 0),
-          variant: {
-            ...item.variant,
-            stock: Number(fresh.stock) || 0,
-            price: fresh.price ?? item.variant.price,
-            wholesale_price: fresh.wholesale_price ?? item.variant.wholesale_price,
-            store_id: fresh.store_id || item.variant.store_id || item.product?.store_id || 'elite',
-          },
-        }
-      })
-      .filter(Boolean))
+    setTabs((prev) => prev.map((tab) => {
+      const nextItems = (tab.items || [])
+        .map((item) => {
+          const variantId = item?.variant?.id
+          if (!staleIds.has(variantId)) return item
+          const fresh = freshById.get(variantId)
+          if (!fresh || (Number(fresh.stock) || 0) <= 0) {
+            removed += 1
+            return null
+          }
+          let quantity = Number(item.quantity) || 0
+          if (quantity > Number(fresh.stock)) {
+            quantity = Number(fresh.stock)
+            clamped += 1
+          }
+          return {
+            ...item,
+            quantity,
+            variant: {
+              ...item.variant,
+              stock: Number(fresh.stock) || 0,
+              price: fresh.price ?? item.variant.price,
+              wholesale_price: fresh.wholesale_price ?? item.variant.wholesale_price,
+              store_id: fresh.store_id || item.variant.store_id || item.product?.store_id || 'elite',
+            },
+          }
+        })
+        .filter(Boolean)
+      return { ...tab, items: nextItems }
+    }))
 
     if (removed > 0 || clamped > 0) {
-      setDraftNotice('Se restauró la venta y se actualizó el stock disponible de algunos productos.')
+      setDraftNotice('Se actualizó el stock de algunas ventas abiertas.')
     }
   }, [])
 
+  // Refresca el stock de una pestaña concreta al activarla.
+  const refreshTabStock = useCallback(async (tabId) => {
+    const tab = tabsRef.current.find((item) => item.id === tabId)
+    if (!tab) return
+    const ids = [...new Set((tab.items || []).map((item) => item?.variant?.id).filter(Boolean))]
+    if (ids.length === 0) return
+
+    const { data, error: stockError } = await supabase
+      .from('product_variants')
+      .select('id, stock, price, wholesale_price, store_id')
+      .in('id', ids)
+    if (stockError) {
+      console.error('No se pudo actualizar el stock de la venta:', stockError)
+      return
+    }
+
+    const freshById = new Map((data || []).map((variant) => [variant.id, variant]))
+    const staleIds = new Set(ids)
+    let removed = 0
+    let clamped = 0
+
+    updateTab(tabId, (current) => ({
+      items: (current.items || [])
+        .map((item) => {
+          const variantId = item?.variant?.id
+          if (!staleIds.has(variantId)) return item
+          const fresh = freshById.get(variantId)
+          if (!fresh || (Number(fresh.stock) || 0) <= 0) {
+            removed += 1
+            return null
+          }
+          let quantity = Number(item.quantity) || 0
+          if (quantity > Number(fresh.stock)) {
+            quantity = Number(fresh.stock)
+            clamped += 1
+          }
+          return {
+            ...item,
+            quantity,
+            variant: {
+              ...item.variant,
+              stock: Number(fresh.stock) || 0,
+              price: fresh.price ?? item.variant.price,
+              wholesale_price: fresh.wholesale_price ?? item.variant.wholesale_price,
+              store_id: fresh.store_id || item.variant.store_id || item.product?.store_id || 'elite',
+            },
+          }
+        })
+        .filter(Boolean),
+    }))
+
+    if (removed > 0 || clamped > 0) {
+      setDraftNotice('Se actualizó el stock de esta venta.')
+    }
+  }, [updateTab])
+
   useEffect(() => {
     if (!userId) {
-      draftUserRef.current = null
-      setDraftLoaded(false)
+      tabsUserRef.current = null
+      setTabsLoaded(false)
       return
     }
 
-    // Evita que el efecto de guardado escriba el carrito anterior con el usuario nuevo.
-    draftUserRef.current = null
-    const saved = loadPosDraft(userId)
+    tabsUserRef.current = null
+    const saved = loadPosTabs(userId)
 
     if (saved) {
-      const savedItems = Array.isArray(saved.items) ? saved.items : []
-      setItems(savedItems)
-      setWholesaleMode(!!saved.wholesaleMode)
-      setCustomer({ ...EMPTY_CUSTOMER, ...(saved.customer || {}) })
-      setPayments(Array.isArray(saved.payments) ? saved.payments : [])
-      setPaymentDrafts(saved.paymentDrafts && typeof saved.paymentDrafts === 'object' ? saved.paymentDrafts : {})
-      setAppliedCoupon(saved.appliedCoupon || null)
-      setDraftNotice('Se restauró la venta en curso.')
-      revalidateRestoredItems(savedItems)
-    } else {
-      setItems([])
-      setWholesaleMode(false)
-      setCustomer({ ...EMPTY_CUSTOMER })
-      setPayments([])
-      setPaymentDrafts({})
-      setAppliedCoupon(null)
+      setTabs(saved.tabs)
+      setActiveTabId(saved.activeTabId)
+      activeTabIdRef.current = saved.activeTabId
+      setNextTabNumber(saved.nextNumber)
       setDraftNotice('')
+      setTabsWarning('')
+      tabsUserRef.current = userId
+      setTabsLoaded(true)
+      revalidateTabsStock(saved.tabs)
+    } else {
+      const tab = createTab(1)
+      setTabs([tab])
+      setActiveTabId(tab.id)
+      activeTabIdRef.current = tab.id
+      setNextTabNumber(2)
+      setDraftNotice('')
+      setTabsWarning('')
+      tabsUserRef.current = userId
+      setTabsLoaded(true)
     }
-
-    draftUserRef.current = userId
-    setDraftLoaded(true)
-  }, [userId, revalidateRestoredItems])
+  }, [userId, revalidateTabsStock])
 
   useEffect(() => {
-    if (!draftLoaded || !userId || draftUserRef.current !== userId) return
+    if (!tabsLoaded || !userId || tabsUserRef.current !== userId) return undefined
 
-    const draft = {
-      items,
-      wholesaleMode,
-      customer,
-      payments,
-      appliedCoupon,
-      paymentDrafts,
+    const timeout = setTimeout(() => {
+      const result = savePosTabs(userId, {
+        tabs,
+        activeTabId,
+        nextNumber: nextTabNumber,
+      })
+      if (!result.ok) setTabsWarning(result.error)
+      else setTabsWarning('')
+    }, 300)
+
+    return () => clearTimeout(timeout)
+  }, [tabsLoaded, userId, tabs, activeTabId, nextTabNumber])
+
+  useEffect(() => {
+    if (!tabsLoaded || !userId) return undefined
+
+    const persistLatest = () => {
+      if (tabsUserRef.current !== userId) return
+      savePosTabs(userId, latestTabsRef.current)
+    }
+    const onBeforeUnload = () => persistLatest()
+
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload)
+      persistLatest()
+    }
+  }, [tabsLoaded, userId])
+
+  const closeTab = useCallback((tabId, { force = false } = {}) => {
+    if (submitting && !force) return
+    const currentTabs = tabsRef.current
+    const closingIndex = currentTabs.findIndex((tab) => tab.id === tabId)
+    if (closingIndex === -1) return
+
+    const remaining = currentTabs.filter((tab) => tab.id !== tabId)
+    let nextTabs = remaining
+    let nextActiveId = activeTabIdRef.current
+    let nextNumber = nextTabNumber
+
+    if (remaining.length === 0) {
+      const tab = createTab(nextTabNumber)
+      nextTabs = [tab]
+      nextActiveId = tab.id
+      nextNumber = nextTabNumber + 1
+    } else if (activeTabIdRef.current === tabId) {
+      nextActiveId = remaining[Math.min(closingIndex, remaining.length - 1)].id
     }
 
-    if (!posDraftHasContent(draft)) {
-      clearPosDraft(userId)
+    setTabs(nextTabs)
+    setActiveTabId(nextActiveId)
+    activeTabIdRef.current = nextActiveId
+    if (nextNumber !== nextTabNumber) setNextTabNumber(nextNumber)
+    setError('')
+    setBarcodeBuffer('')
+    setConfirmPayOpen(false)
+    setTabToClose(null)
+    setDraftNotice('')
+    persistTabsNow(nextTabs, nextActiveId, nextNumber)
+    focusBarcode()
+  }, [focusBarcode, nextTabNumber, persistTabsNow, submitting])
+
+  const finishTab = useCallback((tabId) => {
+    closeTab(tabId, { force: true })
+  }, [closeTab])
+
+  const requestCloseTab = useCallback((tab) => {
+    if (submitting || !tab) return
+    if (tabHasContent(tab)) {
+      setConfirmPayOpen(false)
+      setTabToClose(tab)
+      return
+    }
+    closeTab(tab.id)
+  }, [closeTab, submitting])
+
+  const switchToTab = useCallback((tabId) => {
+    if (submitting) return
+    if (tabId === activeTabIdRef.current) return
+    activeTabIdRef.current = tabId
+    setActiveTabId(tabId)
+    setError('')
+    setBarcodeBuffer('')
+    setConfirmPayOpen(false)
+    setTabToClose(null)
+    setDraftNotice('')
+    persistTabsNow(tabsRef.current, tabId, nextTabNumber)
+    refreshTabStock(tabId)
+    focusBarcode()
+  }, [focusBarcode, nextTabNumber, persistTabsNow, refreshTabStock, submitting])
+
+  const addTab = useCallback(() => {
+    if (submitting) return
+    const blank = tabsRef.current.find((tab) => !tabHasContent(tab))
+    if (blank) {
+      if (blank.id === activeTabIdRef.current) {
+        setError('Ya tienes una venta vacía lista para agregar productos.')
+        focusBarcode()
+      } else {
+        switchToTab(blank.id)
+      }
+      return
+    }
+    if (tabsRef.current.length >= MAX_POS_TABS) {
+      setError(`Puedes tener hasta ${MAX_POS_TABS} ventas abiertas.`)
       return
     }
 
-    savePosDraft(userId, draft)
-  }, [draftLoaded, userId, items, wholesaleMode, customer, payments, appliedCoupon, paymentDrafts])
+    const tab = createTab(nextTabNumber)
+    const nextTabs = [...tabsRef.current, tab]
+    setTabs(nextTabs)
+    setNextTabNumber(nextTabNumber + 1)
+    activeTabIdRef.current = tab.id
+    setActiveTabId(tab.id)
+    setError('')
+    setBarcodeBuffer('')
+    setConfirmPayOpen(false)
+    setTabToClose(null)
+    setDraftNotice('')
+    persistTabsNow(nextTabs, tab.id, nextTabNumber + 1)
+    focusBarcode()
+  }, [focusBarcode, nextTabNumber, persistTabsNow, submitting, switchToTab])
+
+  const clearActiveTab = useCallback(() => {
+    updateActiveTab({
+      items: [],
+      customer: { ...EMPTY_CUSTOMER },
+      payments: [],
+      paymentDrafts: {},
+      appliedCoupon: null,
+    })
+    setError('')
+    setDraftNotice('')
+    setBarcodeBuffer('')
+  }, [updateActiveTab])
 
   const subtotal = useMemo(() => {
     return items.reduce((sum, item) => sum + item.price * item.quantity, 0)
@@ -461,8 +746,9 @@ export default function AdminPOS() {
   }, [refreshDayDiscounts])
 
   useEffect(() => {
+    const tabId = activeTabIdRef.current
     const id = customer.id_number?.trim()
-    if (!id || id.length < 3) return
+    if (!id || id.length < 3) return undefined
 
     const timeout = setTimeout(async () => {
       const { data } = await supabase
@@ -472,18 +758,23 @@ export default function AdminPOS() {
         .limit(2)
 
       if (data && data.length === 1) {
-        setCustomer(prev => ({
-          ...prev,
-          id: data[0].id,
-          name: data[0].name || '',
-          phone: data[0].phone || '',
-          points: data[0].points || 0,
-          balance: data[0].balance || 0,
-        }))
+        updateTab(tabId, (tab) => {
+          if (String(tab.customer?.id_number || '').trim() !== id) return null
+          return {
+            customer: {
+              ...tab.customer,
+              id: data[0].id,
+              name: data[0].name || '',
+              phone: data[0].phone || '',
+              points: data[0].points || 0,
+              balance: data[0].balance || 0,
+            },
+          }
+        })
       }
     }, 300)
     return () => clearTimeout(timeout)
-  }, [customer.id_number])
+  }, [activeTabId, customer.id_number, updateTab])
 
   useEffect(() => {
     if (!appliedCoupon) return
@@ -494,36 +785,48 @@ export default function AdminPOS() {
       setAppliedCoupon(null)
       setError(`El cupón requiere compra mínima de $${min.toFixed(2)}. Se quitó del carrito.`)
     }
-  }, [subtotal, appliedCoupon, getCouponFromApplied])
+  }, [subtotal, appliedCoupon, getCouponFromApplied, setAppliedCoupon])
 
   useEffect(() => {
     if (dayDiscountAmount > 0 && appliedCoupon) setAppliedCoupon(null)
-  }, [dayDiscountAmount, appliedCoupon])
+  }, [dayDiscountAmount, appliedCoupon, setAppliedCoupon])
 
-  const addItem = useCallback((product, variant) => {
-    if (wholesaleMode && !(variant.wholesale_price || product.wholesale_price)) {
+  const addItemToTab = useCallback((tabId, product, variant, isWholesale) => {
+    if (isWholesale && !(variant.wholesale_price || product.wholesale_price)) {
       setError(`El producto ${product.name} no tiene precio al mayor`)
       return
     }
     setError('')
-    setItems((prev) => {
+    updateTab(tabId, (tab) => {
+      const prev = tab.items || []
       const existingIndex = prev.findIndex(
         (i) => i.product.id === product.id && i.variant.id === variant.id
       )
 
       if (existingIndex >= 0) {
         const item = prev[existingIndex]
-        if (item.quantity >= variant.stock) return prev
-        return prev.map((i, idx) =>
-          idx === existingIndex
-            ? { ...i, quantity: i.quantity + 1, wholesale: wholesaleMode, price: calculateItemPrice(i.product, i.variant, wholesaleMode) }
-            : i
-        )
+        if (item.quantity >= variant.stock) return null
+        return {
+          items: prev.map((i, idx) =>
+            idx === existingIndex
+              ? { ...i, quantity: i.quantity + 1, wholesale: isWholesale, price: calculateItemPrice(i.product, i.variant, isWholesale) }
+              : i
+          ),
+        }
       }
 
-      return [...prev, { product, variant, quantity: 1, wholesale: wholesaleMode, price: calculateItemPrice(product, variant, wholesaleMode) }]
+      return {
+        items: [
+          ...prev,
+          { product, variant, quantity: 1, wholesale: isWholesale, price: calculateItemPrice(product, variant, isWholesale) },
+        ],
+      }
     })
-  }, [wholesaleMode])
+  }, [updateTab])
+
+  const addItem = useCallback((product, variant) => {
+    addItemToTab(activeTabIdRef.current, product, variant, wholesaleMode)
+  }, [addItemToTab, wholesaleMode])
 
   const updateQuantity = useCallback((index, quantity) => {
     setItems((prev) => {
@@ -538,27 +841,16 @@ export default function AdminPOS() {
           : i
       )
     })
-  }, [])
+  }, [setItems])
 
   const removeItem = useCallback((index) => {
     setItems((prev) => prev.filter((_, i) => i !== index))
-  }, [])
-
-  const clearCart = useCallback(() => {
-    setItems([])
-    setCustomer({ ...EMPTY_CUSTOMER })
-    setPayments([])
-    setPaymentDrafts({})
-    setAppliedCoupon(null)
-    setError('')
-    setDraftNotice('')
-    if (userId) clearPosDraft(userId)
-  }, [userId])
+  }, [setItems])
 
   const toggleWholesaleMode = useCallback(() => {
     setWholesaleMode((prev) => !prev)
     setError('')
-  }, [])
+  }, [setWholesaleMode])
 
   const applyCoupon = useCallback((coupon) => {
     if (dayDiscountAmount > 0) {
@@ -566,11 +858,11 @@ export default function AdminPOS() {
       return
     }
     setAppliedCoupon(coupon)
-  }, [dayDiscountAmount])
+  }, [dayDiscountAmount, setAppliedCoupon])
 
   const removeCoupon = useCallback(() => {
     setAppliedCoupon(null)
-  }, [])
+  }, [setAppliedCoupon])
 
   const redeemCoupon = useCallback(async (coupon) => {
     if (dayDiscountAmount > 0) throw new Error('Hoy hay descuento del día; no se acumulan cupones')
@@ -581,7 +873,7 @@ export default function AdminPOS() {
     if (subtotal < min) throw new Error(`Requiere compra mínima de $${min.toFixed(2)}`)
 
     setAppliedCoupon({ type: 'reward', coupon })
-  }, [customer, subtotal, dayDiscountAmount])
+  }, [customer, subtotal, dayDiscountAmount, setAppliedCoupon])
 
   const handleBarcodeScan = async (code) => {
     if (!code || !session) return
@@ -593,6 +885,8 @@ export default function AdminPOS() {
     if (cleanCode === last.code && now - last.time < 500) return
     lastScanRef.current = { code: cleanCode, time: now }
 
+    const tabId = activeTabIdRef.current
+    const isWholesale = wholesaleMode
     setError('')
 
     try {
@@ -641,7 +935,7 @@ export default function AdminPOS() {
           const product = products[0]
           const variant = (product.product_variants || []).find(v => v.stock > 0)
           if (variant) {
-            addItem(product, variant)
+            addItemToTab(tabId, product, variant, isWholesale)
             return
           } else {
             setError(`Sin stock para: ${product.name}`)
@@ -667,7 +961,7 @@ export default function AdminPOS() {
         return
       }
 
-      addItem(product, variant)
+      addItemToTab(tabId, product, variant, isWholesale)
     } catch (e) {
       console.error('Error escaneando:', e)
       setError('Error al buscar producto escaneado')
@@ -731,10 +1025,85 @@ export default function AdminPOS() {
   }
 
   const executePay = async () => {
+    const saleTabId = activeTabIdRef.current
     setSubmitting(true)
     setError('')
 
     try {
+      if (!saleTabId) throw new Error('No hay una venta activa.')
+
+      const stockIds = [...new Set(items.map((item) => item?.variant?.id).filter(Boolean))]
+      if (stockIds.length > 0) {
+        const { data: freshVariants, error: stockCheckError } = await supabase
+          .from('product_variants')
+          .select('id, stock, price, wholesale_price, store_id')
+          .in('id', stockIds)
+        if (stockCheckError) throw stockCheckError
+
+        const freshById = new Map((freshVariants || []).map((variant) => [variant.id, variant]))
+        let stockProblem = ''
+        const nextItems = items
+          .map((item) => {
+            const fresh = freshById.get(item?.variant?.id)
+            if (!fresh || (Number(fresh.stock) || 0) <= 0) {
+              stockProblem = stockProblem || `El producto ${item.product?.name || ''} ya no tiene stock disponible.`
+              return null
+            }
+            if ((Number(fresh.stock) || 0) < (Number(item.quantity) || 0)) {
+              stockProblem = stockProblem || `No hay stock suficiente de ${item.product?.name || 'un producto'}.`
+            }
+            return {
+              ...item,
+              variant: {
+                ...item.variant,
+                stock: Number(fresh.stock) || 0,
+                price: fresh.price ?? item.variant.price,
+                wholesale_price: fresh.wholesale_price ?? item.variant.wholesale_price,
+                store_id: fresh.store_id || item.variant.store_id || item.product?.store_id || 'elite',
+              },
+            }
+          })
+          .filter(Boolean)
+
+        if (stockProblem) {
+          updateTab(saleTabId, { items: nextItems })
+          throw new Error(stockProblem)
+        }
+      }
+
+      if (customer?.id && creditApplied > 0) {
+        const { data: freshCustomer, error: customerCheckError } = await supabase
+          .from('customers')
+          .select('id, balance, points')
+          .eq('id', customer.id)
+          .maybeSingle()
+        if (customerCheckError) throw customerCheckError
+
+        const availableCredit = Math.min(Number(freshCustomer?.balance) || 0, total)
+        if (availableCredit + 0.005 < creditApplied) {
+          updateTab(saleTabId, (tab) => ({
+            customer: {
+              ...tab.customer,
+              balance: Number(freshCustomer?.balance) || 0,
+              points: freshCustomer?.points ?? tab.customer?.points ?? 0,
+            },
+          }))
+          throw new Error('El saldo a favor del cliente cambió en otra venta. Revisa esta pestaña antes de cobrar.')
+        }
+      }
+
+      if (appliedCoupon?.type === 'customer' && appliedCoupon.coupon?.id) {
+        const { data: freshCoupon, error: couponCheckError } = await supabase
+          .from('customer_coupons')
+          .select('id, status')
+          .eq('id', appliedCoupon.coupon.id)
+          .maybeSingle()
+        if (couponCheckError) throw couponCheckError
+        if (!freshCoupon || freshCoupon.status !== 'active') {
+          throw new Error('El cupón de esta venta ya fue usado en otra pestaña.')
+        }
+      }
+
       let customerId = customer?.id || null
       let customerName = customer?.name?.trim() || null
       let customerPhone = customer?.phone?.trim() || null
@@ -819,14 +1188,20 @@ export default function AdminPOS() {
             }])
           if (historyError) throw historyError
 
-          setCustomer(prev => ({ ...prev, points: newPoints }))
+          updateTab(saleTabId, (tab) => ({
+            customer: { ...tab.customer, points: newPoints },
+          }))
         } else if (appliedCoupon.type === 'customer') {
           const coupon = appliedCoupon.coupon
-          const { error: usedError } = await supabase
+          const { data: usedCoupon, error: usedError } = await supabase
             .from('customer_coupons')
             .update({ status: 'used', used_at: new Date().toISOString() })
             .eq('id', coupon.id)
+            .eq('status', 'active')
+            .select('id')
+            .maybeSingle()
           if (usedError) throw usedError
+          if (!usedCoupon) throw new Error('El cupón de esta venta ya fue usado en otra pestaña.')
           customerCouponId = coupon.id
         }
       }
@@ -988,12 +1363,29 @@ export default function AdminPOS() {
       refreshDrawer()
 
       for (const item of items) {
-        const newStock = Math.max(0, item.variant.stock - item.quantity)
-        const { error: stockError } = await supabase
+        const { data: freshStock, error: readStockError } = await supabase
+          .from('product_variants')
+          .select('stock')
+          .eq('id', item.variant.id)
+          .maybeSingle()
+        if (readStockError) throw readStockError
+
+        const currentStock = Number(freshStock?.stock) || 0
+        if (currentStock < item.quantity) {
+          throw new Error(`No hay stock suficiente de ${item.product?.name || 'un producto'} para completar la venta.`)
+        }
+
+        const newStock = currentStock - item.quantity
+        const { data: updatedStock, error: stockError } = await supabase
           .from('product_variants')
           .update({ stock: newStock })
           .eq('id', item.variant.id)
+          .eq('stock', currentStock)
+          .select('id')
         if (stockError) throw stockError
+        if (!updatedStock || updatedStock.length === 0) {
+          throw new Error(`El stock de ${item.product?.name || 'un producto'} cambió en otra venta. Revisa esta pestaña.`)
+        }
       }
 
       if (customerId && earned > 0) {
@@ -1051,7 +1443,7 @@ export default function AdminPOS() {
         const cardValue = parseFloat(giftPayment.giftcard.amount) || 0
         const excess = Math.max(0, Math.round((cardValue - applied) * 100) / 100)
 
-        const { error: giftErr } = await supabase
+        const { data: usedGiftCard, error: giftErr } = await supabase
           .from('gift_cards')
           .update({
             status: 'usada',
@@ -1063,7 +1455,10 @@ export default function AdminPOS() {
           })
           .eq('id', giftPayment.giftcard.id)
           .eq('status', 'activa')
+          .select('id')
+          .maybeSingle()
         if (giftErr) throw giftErr
+        if (!usedGiftCard) throw new Error('La giftcard de esta venta ya fue usada en otra pestaña.')
 
         if (excess > 0 && customerId) {
           const { data: cur } = await supabase.from('customers').select('balance').eq('id', customerId).single()
@@ -1097,10 +1492,11 @@ export default function AdminPOS() {
         appliedCoupon,
         createdAt: new Date().toISOString(),
       })
-      clearCart()
+      finishTab(saleTabId)
     } catch (e) {
       console.error('Error en venta:', e)
       setError(e.message || 'Error al procesar la venta')
+      if (saleTabId) refreshTabStock(saleTabId)
     } finally {
       setSubmitting(false)
       setConfirmPayOpen(false)
@@ -1177,6 +1573,16 @@ export default function AdminPOS() {
           </div>
         ) : (
           <>
+          <POSTabs
+            tabs={tabs}
+            activeTabId={activeTabId}
+            maxTabs={MAX_POS_TABS}
+            disabled={submitting}
+            onSelect={switchToTab}
+            onNew={addTab}
+            onClose={requestCloseTab}
+          />
+          {tabsWarning && <div className={styles.tabsWarning}>{tabsWarning}</div>}
           <div className={styles.barcodeRow}>
             <form
               onSubmit={(e) => {
@@ -1202,6 +1608,7 @@ export default function AdminPOS() {
           {isDesktop ? (
             <POSWorkspace
               userId={userId}
+              tabId={activeTabId}
               items={items}
               subtotal={subtotal}
               discount={discount}
@@ -1216,11 +1623,10 @@ export default function AdminPOS() {
               paymentDrafts={paymentDrafts}
               onPaymentDraftsChange={setPaymentDrafts}
               draftNotice={draftNotice}
-              onDiscardDraft={clearCart}
               onDismissDraftNotice={() => setDraftNotice('')}
               onUpdateQty={updateQuantity}
               onRemove={removeItem}
-              onClear={clearCart}
+              onClear={clearActiveTab}
               onPay={handlePay}
               disabled={submitting}
               error={error}
@@ -1251,6 +1657,7 @@ export default function AdminPOS() {
               </div>
               <div className={styles.rightPanel}>
                 <POSCart
+                  tabId={activeTabId}
                   items={items}
                   subtotal={subtotal}
                   discount={discount}
@@ -1266,11 +1673,10 @@ export default function AdminPOS() {
                   paymentDrafts={paymentDrafts}
                   onPaymentDraftsChange={setPaymentDrafts}
                   draftNotice={draftNotice}
-                  onDiscardDraft={clearCart}
                   onDismissDraftNotice={() => setDraftNotice('')}
                   onUpdateQty={updateQuantity}
                   onRemove={removeItem}
-                  onClear={clearCart}
+                  onClear={clearActiveTab}
                   onPay={handlePay}
                   disabled={submitting}
                   error={error}
@@ -1382,6 +1788,33 @@ export default function AdminPOS() {
             <li><span className={styles.summaryLabel}>Recibido</span><span className={styles.summaryValue}>${totalPaid.toFixed(2)}</span></li>
             <li><span className={styles.summaryLabel}>Cambio</span><span className={styles.summaryValue}>${Math.max(0, difference).toFixed(2)}</span></li>
           </ul>
+        </ConfirmModal>
+        <ConfirmModal
+          isOpen={Boolean(tabToClose)}
+          title="¿Cerrar esta venta?"
+          onCancel={() => setTabToClose(null)}
+          onConfirm={() => { if (tabToClose) closeTab(tabToClose.id) }}
+          confirmText="Cerrar venta"
+          disabled={submitting}
+        >
+          <p style={{ marginTop: 0 }}>
+            Se cerrará <strong>{tabToClose ? tabTitle(tabToClose) : ''}</strong> y se perderán
+            los productos y pagos que tenga cargados. Esta acción no se puede deshacer.
+          </p>
+          {tabToClose && (
+            <ul className={styles.summaryList}>
+              {tabToClose.customer?.id_number && (
+                <li>
+                  <span className={styles.summaryLabel}>Cliente</span>
+                  <span className={styles.summaryValue}>{tabToClose.customer.id_number}</span>
+                </li>
+              )}
+              <li>
+                <span className={styles.summaryLabel}>Productos</span>
+                <span className={styles.summaryValue}>{tabItemCount(tabToClose)} uds</span>
+              </li>
+            </ul>
+          )}
         </ConfirmModal>
       </div>
     </AdminLayout>

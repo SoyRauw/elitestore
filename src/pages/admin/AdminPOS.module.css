@@ -1,4 +1,6 @@
 .page {
+  display: flex;
+  flex-direction: column;
   padding: 1rem;
   height: calc(100vh - 70px);
   overflow: hidden;
@@ -12,9 +14,22 @@
 
 .topBar {
   display: flex;
+  flex-shrink: 0;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1rem;
+}
+
+.tabsWarning {
+  flex-shrink: 0;
+  margin: -0.25rem 0 0.65rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #fecaca;
+  border-radius: 0.5rem;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .pageTitle {
@@ -129,6 +144,7 @@
 }
 
 .barcodeRow {
+  flex-shrink: 0;
   margin-bottom: 1rem;
 }
 
@@ -152,7 +168,9 @@
   display: grid;
   grid-template-columns: 22% 1fr;
   gap: 1rem;
-  height: calc(100% - 110px);
+  flex: 1;
+  min-height: 0;
+  height: auto;
 }
 
 .leftPanel {

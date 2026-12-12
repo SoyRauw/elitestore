@@ -1,0 +1,196 @@
+.bar {
+  display: flex;
+  align-items: flex-end;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  padding: 0.35rem 0.1rem 0;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(196, 120, 138, 0.25);
+  background: #f8f4f2;
+}
+
+.scroll {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3rem;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 1px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(196, 120, 138, 0.45) transparent;
+}
+
+.scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.scroll::-webkit-scrollbar-thumb {
+  background: rgba(196, 120, 138, 0.45);
+  border-radius: 999px;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-width: 130px;
+  max-width: 240px;
+  height: 36px;
+  border: 1px solid rgba(196, 120, 138, 0.28);
+  border-bottom: none;
+  border-radius: 0.55rem 0.55rem 0 0;
+  background: #f1e5e9;
+  color: #6f3d4a;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tab:hover {
+  background: #f7edf0;
+}
+
+.tabActive {
+  position: relative;
+  top: 1px;
+  background: #fff;
+  color: var(--color-dark);
+  border-color: rgba(196, 120, 138, 0.55);
+  box-shadow: 0 -2px 10px rgba(30, 20, 24, 0.06);
+}
+
+.tabMain {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0.35rem 0.2rem 0.35rem 0.55rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tabMain:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.tabIcon {
+  flex: 0 0 auto;
+  color: var(--color-primary);
+}
+
+.tabName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(196, 120, 138, 0.18);
+  color: #8d4355;
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tabActive .tabCount {
+  background: rgba(196, 120, 138, 0.24);
+  color: #7d3b4c;
+}
+
+.tabClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin-right: 0.2rem;
+  border: none;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: #9a6a77;
+  cursor: pointer;
+}
+
+.tabClose:hover:not(:disabled) {
+  background: rgba(196, 120, 138, 0.2);
+  color: #991b1b;
+}
+
+.tabClose:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.newTab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  height: 32px;
+  margin-bottom: 0.25rem;
+  padding: 0 0.65rem;
+  border: 1px dashed rgba(196, 120, 138, 0.55);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #8d4355;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.newTab:hover:not(:disabled) {
+  background: #fff7f9;
+  border-color: var(--color-primary);
+}
+
+.newTab:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (max-width: 767px) {
+  .bar {
+    position: static;
+    padding-top: 0;
+    margin-bottom: 0.5rem;
+  }
+
+  .tab {
+    min-width: 110px;
+    max-width: 180px;
+  }
+
+  .newTab {
+    width: 32px;
+    padding: 0;
+  }
+
+  .newTab span {
+    display: none;
+  }
+}
