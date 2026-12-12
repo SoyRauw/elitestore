@@ -239,109 +239,132 @@ export default function AdminCategories() {
         <div className={styles.overlay}>
           <div className={styles.formModal}>
             <div className={styles.modalHeader}>
-              <h3>{editCategory ? 'Editar Categoría' : 'Nueva Categoría'}</h3>
-              <button className={styles.closeBtn} onClick={() => setShowForm(false)}><X size={20} /></button>
+              <div>
+                <h3>{editCategory ? 'Editar Categoría' : 'Nueva Categoría'}</h3>
+                <p className={styles.modalSubtitle}>Organiza la tienda, el nombre y cómo se manejan las tallas.</p>
+              </div>
+              <button type="button" className={styles.closeBtn} onClick={() => setShowForm(false)} aria-label="Cerrar">
+                <X size={20} />
+              </button>
             </div>
-            <form onSubmit={handleFormSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }} noValidate onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}>
-              <div>
-                <label className="label">Tienda</label>
-                <select className="input" value={storeId} onChange={e => setStoreId(e.target.value)}>
-                  <option value="elite">Elite Store</option>
-                  <option value="usa">USA Super Store</option>
-                  <option value="men">Elite Store Men&apos;s</option>
-                  <option value="both">Ambas tiendas</option>
-                </select>
-              </div>
-              <div>
-                <label className="label">Sección del catálogo</label>
-                <select className="input" value={catalogSection} onChange={e => setCatalogSection(e.target.value)}>
-                  <option value="ropa">Ropa</option>
-                  <option value="productos">Productos</option>
-                </select>
-                <span className="label" style={{ display: 'block', marginTop: '0.3rem', fontWeight: 400 }}>
-                  Se usa para los filtros Ropa / Productos de USA.
-                </span>
-              </div>
-              <div>
-                <label className="label">Nombre de Categoría</label>
-                <input
-                  className={`input ${validationErrors.name ? styles.inputError : ''}`}
-                  value={name}
-                  onChange={e => {
-                    const newName = e.target.value
-                    setName(newName)
-                    if (!editCategory) {
-                      setPrefix(generateCategoryPrefix(newName, otherCategories.map(c => c.prefix)))
-                    }
-                  }}
-                  placeholder="Ej: Blusas"
-                  autoFocus
-                />
-                {validationErrors.name && <span className={styles.fieldError}>{validationErrors.name}</span>}
-              </div>
-              <div>
-                <label className="label">Prefijo de código</label>
-                <input
-                  className={`input ${validationErrors.prefix ? styles.inputError : ''}`}
-                  value={prefix}
-                  onChange={e => setPrefix(e.target.value.toUpperCase())}
-                  placeholder="Ej: BLU"
-                />
-                {validationErrors.prefix ? (
-                  <span className={styles.fieldError}>{validationErrors.prefix}</span>
-                ) : (
-                  <small style={{ color: 'var(--color-dark-soft)', fontSize: '0.8rem' }}>Se usa para generar códigos como BLU-001</small>
-                )}
-              </div>
-              <div>
-                <label className="label">Tallas o medidas</label>
-                <div className={styles.modeGroup}>
-                  {[
-                    { id: 'none', label: 'No usa' },
-                    { id: 'list', label: 'Lista predefinida' },
-                    { id: 'manual', label: 'Manual' },
-                  ].map((mode) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      className={`${styles.modeBtn} ${sizeMode === mode.id ? styles.modeBtnActive : ''}`}
-                      onClick={() => setSizeMode(mode.id)}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
-                <p className={styles.hint}>
-                  {sizeMode === 'none'
-                    ? 'Una sola variante por color/modelo, sin talla ni medida.'
-                    : sizeMode === 'list'
-                      ? 'Eliges la talla o medida desde una lista en cada variante.'
-                      : 'La talla o medida se escribe a mano en cada variante (ej. 950ml, 300g, 34x32).'}
-                </p>
-              </div>
-              {sizeMode !== 'none' && (
-                <>
+
+            <form className={styles.categoryForm} onSubmit={handleFormSubmit} noValidate onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}>
+              <div className={styles.formGrid}>
+                <section className={styles.formColumn}>
+                  <div className={styles.columnTitle}>Información de la categoría</div>
+
                   <div>
-                    <label className="label">Etiqueta de medida</label>
-                    <input className={`input ${validationErrors.sizeLabel ? styles.inputError : ''}`} value={sizeLabel} onChange={e => setSizeLabel(e.target.value)} placeholder="Ej: Talla, Medida, Peso, Onzas" />
-                    {validationErrors.sizeLabel && <span className={styles.fieldError}>{validationErrors.sizeLabel}</span>}
+                    <label className="label">Tienda</label>
+                    <select className="input" value={storeId} onChange={e => setStoreId(e.target.value)}>
+                      <option value="elite">Elite Store</option>
+                      <option value="usa">USA Super Store</option>
+                      <option value="men">Elite Store Men&apos;s</option>
+                      <option value="both">Ambas tiendas</option>
+                    </select>
                   </div>
-                  {sizeMode === 'list' && (
-                    <div>
-                      <label className="label">Medidas disponibles (separadas por comas)</label>
-                      <input className={`input ${validationErrors.sizeOptions ? styles.inputError : ''}`} value={sizeOptions} onChange={e => setSizeOptions(e.target.value)} placeholder="XS, S, M, L, XL" />
-                      {validationErrors.sizeOptions && <span className={styles.fieldError}>{validationErrors.sizeOptions}</span>}
+
+                  <div>
+                    <label className="label">Sección del catálogo</label>
+                    <select className="input" value={catalogSection} onChange={e => setCatalogSection(e.target.value)}>
+                      <option value="ropa">Ropa</option>
+                      <option value="productos">Productos</option>
+                    </select>
+                    <p className={styles.hint}>Se usa para los filtros Ropa / Productos de USA.</p>
+                  </div>
+
+                  <div>
+                    <label className="label">Nombre de Categoría</label>
+                    <input
+                      className={`input ${validationErrors.name ? styles.inputError : ''}`}
+                      value={name}
+                      onChange={e => {
+                        const newName = e.target.value
+                        setName(newName)
+                        if (!editCategory) {
+                          setPrefix(generateCategoryPrefix(newName, otherCategories.map(c => c.prefix)))
+                        }
+                      }}
+                      placeholder="Ej: Blusas"
+                      autoFocus
+                    />
+                    {validationErrors.name && <span className={styles.fieldError}>{validationErrors.name}</span>}
+                  </div>
+
+                  <div>
+                    <label className="label">Prefijo de código</label>
+                    <input
+                      className={`input ${validationErrors.prefix ? styles.inputError : ''}`}
+                      value={prefix}
+                      onChange={e => setPrefix(e.target.value.toUpperCase())}
+                      placeholder="Ej: BLU"
+                    />
+                    {validationErrors.prefix ? (
+                      <span className={styles.fieldError}>{validationErrors.prefix}</span>
+                    ) : (
+                      <p className={styles.hint}>Se usa para generar códigos como BLU-001.</p>
+                    )}
+                  </div>
+                </section>
+
+                <section className={styles.formColumn}>
+                  <div className={styles.columnTitle}>Tallas y medidas</div>
+
+                  <div>
+                    <label className="label">Tallas o medidas</label>
+                    <div className={styles.modeGroup}>
+                      {[
+                        { id: 'none', label: 'No usa' },
+                        { id: 'list', label: 'Lista predefinida' },
+                        { id: 'manual', label: 'Manual' },
+                      ].map((mode) => (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          className={`${styles.modeBtn} ${sizeMode === mode.id ? styles.modeBtnActive : ''}`}
+                          onClick={() => setSizeMode(mode.id)}
+                        >
+                          {mode.label}
+                        </button>
+                      ))}
                     </div>
-                  )}
-                  {sizeMode === 'manual' && (
                     <p className={styles.hint}>
-                      En el producto verás un campo de texto por variante. Puedes escribir varias medidas separadas por coma al crear las variantes.
+                      {sizeMode === 'none'
+                        ? 'Una sola variante por color/modelo, sin talla ni medida.'
+                        : sizeMode === 'list'
+                          ? 'Eliges la talla o medida desde una lista en cada variante.'
+                          : 'La talla o medida se escribe a mano en cada variante (ej. 950ml, 300g, 34x32).'}
                     </p>
+                  </div>
+
+                  {sizeMode !== 'none' && (
+                    <>
+                      <div>
+                        <label className="label">Etiqueta de medida</label>
+                        <input className={`input ${validationErrors.sizeLabel ? styles.inputError : ''}`} value={sizeLabel} onChange={e => setSizeLabel(e.target.value)} placeholder="Ej: Talla, Medida, Peso, Onzas" />
+                        {validationErrors.sizeLabel && <span className={styles.fieldError}>{validationErrors.sizeLabel}</span>}
+                      </div>
+
+                      {sizeMode === 'list' && (
+                        <div>
+                          <label className="label">Medidas disponibles (separadas por comas)</label>
+                          <input className={`input ${validationErrors.sizeOptions ? styles.inputError : ''}`} value={sizeOptions} onChange={e => setSizeOptions(e.target.value)} placeholder="XS, S, M, L, XL" />
+                          {validationErrors.sizeOptions && <span className={styles.fieldError}>{validationErrors.sizeOptions}</span>}
+                        </div>
+                      )}
+
+                      {sizeMode === 'manual' && (
+                        <p className={styles.hint}>
+                          En el producto verás un campo de texto por variante. Puedes escribir varias medidas separadas por coma al crear las variantes.
+                        </p>
+                      )}
+                    </>
                   )}
-                </>
-              )}
+                </section>
+              </div>
+
               {error && <p className={styles.formError}>{error}</p>}
-              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
+
+              <div className={styles.formActions}>
                 <button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>Cancelar</button>
                 <button type="submit" className="btn btn-primary" disabled={saving || hasErrors}>{saving ? 'Guardando...' : 'Guardar'}</button>
               </div>

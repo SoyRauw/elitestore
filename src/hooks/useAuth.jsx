@@ -56,7 +56,10 @@ export const AuthProvider = ({ children }) => {
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      const showLoading = event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION'
+      // Supabase vuelve a emitir SIGNED_IN al recuperar el foco de la pestaña.
+      // No debemos mostrar la pantalla de carga ni desmontar la ruta en ese caso:
+      // eso borraba formularios abiertos (por ejemplo, un producto a medio crear).
+      const showLoading = event === 'SIGNED_OUT'
       applySession(session, showLoading)
     })
 
